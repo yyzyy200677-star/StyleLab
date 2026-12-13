@@ -1,1 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="StyleLab is a personal digital wardrobe with explainable outfit recommendations.">
+  <meta name="theme-color" content="#f7f5f0">
+
+  <title>StyleLab | Your Wardrobe, Your Rules</title>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+
+  <header class="site-header">
+    <a href="#home" class="brand" data-page-link="home">
+      STYLE<span>LAB</span><span class="brand-dot">.</span>
+    </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-link active" data-page-link="home">Home</button>
+      <button class="nav-link" data-page-link="wardrobe">My Wardrobe</button>
+      <button class="nav-link" data-page-link="stylist">Style Studio</button>
+      <button class="nav-link" data-page-link="saved">Saved Looks</button>
+      <button class="nav-link" data-page-link="about">Our Approach</button>
+    </nav>
+
+    <button class="header-action" data-action="add-item">
+      <span>+</span> Add Clothing
+    </button>
+  </header>
+
+  <main>
+
+    <!-- HOME -->
+    <section id="home" class="page active-page">
+
+      <div class="hero">
+        <div class="hero-content">
+          <p class="eyebrow">YOUR PERSONAL STYLE STUDIO</p>
+
+          <h1>
+            A wardrobe<br>
+            that works <em>for you.</em>
+          </h1>
+
+          <p class="hero-description">
+            Organise the clothes you own. Discover new combinations.
+            Create outfits that match your day, your preferences
+            and your personal style.
+          </p>
+
+          <div class="hero-actions">
+            <button class="btn btn-dark" data-page-link="stylist">
+              Style My Outfit <span>↗</span>
+            </button>
+
+            <button class="btn btn-outline" data-page-link="wardrobe">
+              Explore Wardrobe
+            </button>
+          </div>
+
+          <p class="hero-note">
+            Thoughtful recommendations. No account required.
+          </p>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-image" id="heroImage">
+            <div class="hero-image-placeholder">
+              <span>STYLED BY YOU</span>
+            </div>
+          </div>
+
+          <div class="hero-floating-label">
+            <span class="tiny-label">THE STYLELAB EDIT</span>
+            <strong>Personal style, reimagined.</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-intro">
+        <p class="eyebrow">DISCOVER STYLELAB</p>
+        <h2>Everything in your wardrobe,<br><em>working together.</em></h2>
+        <p>
+          From organising clothing to discovering combinations,
+          StyleLab connects personal choice with explainable recommendations.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <span class="feature-number">01</span>
+          <h3>Your Digital Wardrobe</h3>
+          <p>
+            Add, organise, edit and manage clothing you actually own.
+          </p>
+          <button class="text-link" data-page-link="wardrobe">
+            Open Wardrobe →
+          </button>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">02</span>
+          <h3>Smart Outfit Matching</h3>
+          <p>
+            Generate combinations using weather, occasion,
+            colour and style preferences.
+          </p>
+          <button class="text-link" data-page-link="stylist">
+            Enter Style Studio →
+          </button>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">03</span>
+          <h3>Style, Explained</h3>
+          <p>
+            Understand why an outfit was recommended,
+            and change the rules yourself.
+          </p>
+          <button class="text-link" data-page-link="about">
+            Explore Our Approach →
+          </button>
+        </article>
+      </div>
+
+      <section class="demo-banner">
+        <div>
+          <p class="eyebrow">NEW TO STYLELAB?</p>
+          <h2>Try our curated demo wardrobe.</h2>
+          <p>
+            Explore the features with example garments
+            before adding your own collection.
+          </p>
+        </div>
+
+        <button class="btn btn-light" id="loadDemoBtn">
+          Try Demo Wardrobe ↗
+        </button>
+      </section>
+
+    </section>
+
+
+    <!-- WARDROBE -->
+    <section id="wardrobe" class="page" hidden>
+
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">YOUR PERSONAL COLLECTION</p>
+          <h1>My <em>Wardrobe.</em></h1>
+          <p>
+            A considered collection of pieces you own,
+            ready to be styled in new ways.
+          </p>
+        </div>
+
+        <button class="btn btn-dark" data-action="add-item">
+          + Add Clothing
+        </button>
+      </div>
+
+      <div class="wardrobe-toolbar">
+
+        <label class="field">
+          <span>Search</span>
+          <input
+            type="search"
+            id="wardrobeSearch"
+            placeholder="Search your wardrobe..."
+          >
+        </label>
+
+        <label class="field">
+          <span>Category</span>
+          <select id="categoryFilter">
+            <option value="all">All Categories</option>
+            <option value="top">Tops</option>
+            <option value="bottom">Bottoms</option>
+            <option value="dress">Dresses</option>
+            <option value="outerwear">Outerwear</option>
+            <option value="shoes">Shoes</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Season</span>
+          <select id="seasonFilter">
+            <option value="all">All Seasons</option>
+            <option value="spring">Spring</option>
+            <option value="summer">Summer</option>
+            <option value="autumn">Autumn</option>
+            <option value="winter">Winter</option>
+            <option value="all-season">All Year</option>
+          </select>
+        </label>
+
+        <div class="wardrobe-count">
+          <strong id="itemCount">0</strong>
+          <span>pieces</span>
+        </div>
+
+      </div>
+
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
+
+      <div id="wardrobeEmpty" class="empty-state" hidden>
+        <span class="empty-symbol">✧</span>
+        <h3>Your wardrobe starts here.</h3>
+        <p>Add your own pieces or explore our demo collection.</p>
+
+        <button class="btn btn-dark" data-action="add-item">
+          Add Your First Piece
+        </button>
+
+        <button class="btn btn-outline" id="wardrobeDemoBtn">
+          Try Demo Wardrobe
+        </button>
+      </div>
+
+    </section>
+
+
+    <!-- STYLE STUDIO -->
+    <section id="stylist" class="page" hidden>
+
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">PERSONALISED STYLING</p>
+          <h1>The Style <em>Studio.</em></h1>
+          <p>
+            Tell us about your day. Let your wardrobe
+            inspire the possibilities.
+          </p>
+        </div>
+      </div>
+
+      <div class="studio-layout">
+
+        <aside class="studio-panel">
+          <p class="eyebrow">01 / YOUR PREFERENCES</p>
+          <h2>Let's find your look.</h2>
+
+          <label class="field">
+            <span>Temperature</span>
+            <div class="input-with-unit">
+              <input
+                type="number"
+                id="temperatureInput"
+                min="-20"
+                max="50"
+                value="18"
+              >
+              <span>°C</span>
+            </div>
+          </label>
+
+          <label class="field">
+            <span>Occasion</span>
+            <select id="occasionInput">
+              <option value="casual">Everyday Casual</option>
+              <option value="university">University</option>
+              <option value="work">Work / Smart Casual</option>
+              <option value="formal">Formal Event</option>
+              <option value="evening">Evening Out</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Personal Style</span>
+            <select id="styleInput">
+              <option value="minimal">Minimal</option>
+              <option value="classic">Classic</option>
+              <option value="streetwear">Streetwear</option>
+              <option value="romantic">Romantic</option>
+              <option value="any">Surprise Me</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Recommendation Mode</span>
+            <select id="recommendationMode">
+              <option value="balanced">Balanced</option>
+              <option value="comfort">Comfort First</option>
+              <option value="style">Style First</option>
+              <option value="explore">Explore New Combinations</option>
+            </select>
+          </label>
+
+          <div class="slider-field">
+            <div class="slider-label">
+              <span>Colour Harmony Preference</span>
+              <output id="colourWeightValue">50%</output>
+            </div>
+
+            <input
+              type="range"
+              id="colourWeight"
+              min="0"
+              max="100"
+              value="50"
+            >
+          </div>
+
+          <button class="btn btn-dark btn-full" id="generateBtn">
+            Generate My Outfits ↗
+          </button>
+
+          <p class="small-note">
+            Recommendations use the clothing available
+            in your current wardrobe.
+          </p>
+        </aside>
+
+        <div class="studio-results">
+          <div class="results-heading">
+            <div>
+              <p class="eyebrow">02 / YOUR RESULTS</p>
+              <h2>Curated for <em>you.</em></h2>
+            </div>
+            <span id="resultsCount"></span>
+          </div>
+
+          <div id="outfitResults" class="outfit-results">
+            <div class="empty-state">
+              <span class="empty-symbol">✦</span>
+              <h3>Ready when you are.</h3>
+              <p>
+                Choose your preferences and generate
+                personalised outfits from your wardrobe.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- SAVED LOOKS -->
+    <section id="saved" class="page" hidden>
+
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">YOUR PERSONAL EDIT</p>
+          <h1>Saved <em>Looks.</em></h1>
+          <p>
+            The combinations you love, collected in one place.
+          </p>
+        </div>
+      </div>
+
+      <div id="savedLooksGrid" class="outfit-results"></div>
+
+      <div id="savedEmpty" class="empty-state" hidden>
+        <span class="empty-symbol">♡</span>
+        <h3>Nothing saved yet.</h3>
+        <p>Discover your next favourite outfit in the Style Studio.</p>
+        <button class="btn btn-dark" data-page-link="stylist">
+          Explore Outfits
+        </button>
+      </div>
+
+    </section>
+
+
+    <!-- ABOUT / CRITICAL DESIGN -->
+    <section id="about" class="page" hidden>
+
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">STYLELAB PHILOSOPHY</p>
+          <h1>Your Style. <em>Your Rules.</em></h1>
+          <p>
+            Personalised recommendations should support
+            self-expression, not dictate personal taste.
+          </p>
+        </div>
+      </div>
+
+      <div class="about-layout">
+        <article class="about-card">
+          <span class="feature-number">01</span>
+          <h2>Recommendations, not rules.</h2>
+          <p>
+            StyleLab uses a rule-based recommendation system
+            to evaluate possible clothing combinations.
+            The results are suggestions, not objective
+            measures of beauty or personal worth.
+          </p>
+        </article>
+
+        <article class="about-card">
+          <span class="feature-number">02</span>
+          <h2>Why this outfit?</h2>
+          <p>
+            Users should be able to understand the
+            reasoning behind a recommendation.
+            StyleLab aims to make its clothing compatibility
+            rules visible and adjustable.
+          </p>
+        </article>
+
+        <article class="about-card">
+          <span class="feature-number">03</span>
+          <h2>Explore beyond the familiar.</h2>
+          <p>
+            Style preferences are subjective and change over time.
+            Explore Mode encourages users to consider combinations
+            beyond their usual choices.
+          </p>
+        </article>
+
+        <article class="about-card">
+          <span class="feature-number">04</span>
+          <h2>Designed around your privacy.</h2>
+          <p>
+            This prototype stores wardrobe information locally
+            in your browser. It does not require an account.
+            Local data may be lost when browser storage is cleared.
+          </p>
+        </article>
+      </div>
+
+      <div class="about-disclaimer">
+        <h3>An important note about the algorithm</h3>
+        <p>
+          StyleLab is an experimental styling tool.
+          It does not use professional fashion judgement
+          or a scientifically validated beauty model.
+          Its recommendations depend on user-provided clothing
+          information and explicitly designed matching rules.
+        </p>
+      </div>
+
+    </section>
+
+  </main>
+
+
+  <!-- ADD / EDIT CLOTHING MODAL -->
+  <div id="itemModal" class="modal-overlay" hidden>
+    <div
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+    >
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">PERSONAL WARDROBE</p>
+          <h2 id="modalTitle">Add a New Piece</h2>
+        </div>
+
+        <button
+          class="icon-button"
+          id="closeModalBtn"
+          aria-label="Close dialog"
+        >×</button>
+      </div>
+
+      <form id="itemForm">
+        <input type="hidden" id="editingItemId">
+
+        <div class="image-upload-area">
+          <label for="itemImage" class="upload-label">
+            <span>+</span>
+            <strong>Add a clothing photo</strong>
+            <small>Optional · JPG, PNG or WebP</small>
+          </label>
+
+          <input
+            type="file"
+            id="itemImage"
+            accept="image/jpeg,image/png,image/webp"
+          >
+
+          <img
+            id="imagePreview"
+            alt="Clothing photo preview"
+            hidden
+          >
+        </div>
+
+        <div class="form-grid">
+
+          <label class="field field-wide">
+            <span>Item Name *</span>
+            <input
+              type="text"
+              id="itemName"
+              placeholder="e.g. Black tailored blazer"
+              maxlength="80"
+              required
+            >
+          </label>
+
+          <label class="field">
+            <span>Category *</span>
+            <select id="itemCategory" required>
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+              <option value="dress">Dress</option>
+              <option value="outerwear">Outerwear</option>
+              <option value="shoes">Shoes</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Colour *</span>
+            <select id="itemColor" required>
+              <option value="black">Black</option>
+              <option value="white">White</option>
+              <option value="cream">Cream</option>
+              <option value="beige">Beige</option>
+              <option value="brown">Brown</option>
+              <option value="grey">Grey</option>
+              <option value="blue">Blue</option>
+              <option value="navy">Navy</option>
+              <option value="pink">Pink</option>
+              <option value="red">Red</option>
+              <option value="green">Green</option>
+              <option value="yellow">Yellow</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Season</span>
+            <select id="itemSeason">
+              <option value="all-season">All Year</option>
+              <option value="spring">Spring</option>
+              <option value="summer">Summer</option>
+              <option value="autumn">Autumn</option>
+              <option value="winter">Winter</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Style</span>
+            <select id="itemStyle">
+              <option value="minimal">Minimal</option>
+              <option value="classic">Classic</option>
+              <option value="streetwear">Streetwear</option>
+              <option value="romantic">Romantic</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Warmth Level</span>
+            <select id="itemWarmth">
+              <option value="1">1 — Very Light</option>
+              <option value="2">2 — Light</option>
+              <option value="3" selected>3 — Medium</option>
+              <option value="4">4 — Warm</option>
+              <option value="5">5 — Very Warm</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Formality</span>
+            <select id="itemFormality">
+              <option value="1">1 — Very Casual</option>
+              <option value="2">2 — Casual</option>
+              <option value="3" selected>3 — Smart Casual</option>
+              <option value="4">4 — Smart</option>
+              <option value="5">5 — Formal</option>
+            </select>
+          </label>
+
+        </div>
+
+        <div class="modal-actions">
+          <button
+            type="button"
+            class="btn btn-outline"
+            id="cancelModalBtn"
+          >Cancel</button>
+
+          <button type="submit" class="btn btn-dark">
+            Save to Wardrobe
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- NOTIFICATIONS -->
+  <div
+    id="toast"
+    class="toast"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+
+  <footer class="site-footer">
+    <div>
+      <strong>STYLELAB.</strong>
+      <p>Personal style. Thoughtful technology.</p>
+    </div>
+
+    <div>
+      <p>Independent digital media project</p>
+      <p>COMM2754 · University of Leeds</p>
+    </div>
+
+    <div>
+      <p>© 2026 StyleLab</p>
+      <p>Designed as an educational prototype.</p>
+    </div>
+  </footer>
+
+</body>
+</html>
 
