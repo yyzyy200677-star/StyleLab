@@ -2744,3 +2744,100 @@ page("home");
 
   initialiseRetailerRecommendations();
 })();
+;(() => {
+  const originalLook = createShoppingLook;
+
+  const UNIVERSITY_PRODUCTS = [
+    {
+      name: "Borg Lined Zip Through Hoodie",
+      brand: "Primark",
+      category: "Outerwear",
+      price: 14,
+      image: "images/products/university-hoodie.png",
+      url: "https://www.primark.com/en-gb/p/borg-lined-zip-through-hoodie-grey-marl-991188160720",
+      availability: "unverified",
+      search: "women grey marl oversized zip up hoodie",
+      direct: true
+    },
+    {
+      name: "Ultimate Cotton Crew Neck Tee",
+      brand: "Primark",
+      category: "Top",
+      price: 5,
+      image: "images/products/university-tshirt.png",
+      url: "https://www.primark.com/en-gb/p/ultimate-cotton-crew-neck-tee-white-991170602002",
+      availability: "unverified",
+      search: "women white cotton crew neck t shirt",
+      direct: true
+    },
+    {
+      name: "Cotton Rich Denim Wide Leg Jeans",
+      brand: "Primark",
+      category: "Bottom",
+      price: 16,
+      image: "images/products/university-jeans.png",
+      url: "https://www.primark.com/en-gb/p/cotton-rich-denim-wide-leg-jeans-mid-blue-991179777510",
+      availability: "unverified",
+      search: "women mid blue wide leg jeans",
+      direct: true
+    },
+    {
+      name: "Classic Low Top Trainers",
+      brand: "Primark",
+      category: "Shoes",
+      price: 10,
+      image: "images/products/university-trainers.png",
+      url: "https://www.primark.com/en-gb/p/classic-low-top-trainers-white-991195898002",
+      availability: "unverified",
+      search: "women white low top trainers",
+      direct: true
+    }
+  ];
+
+  createShoppingLook = function (selection) {
+    const look = originalLook(selection);
+
+    const isUniversityLook =
+      selection.occasion === "university" &&
+      selection.style === "streetwear" &&
+      selection.budget === "under100";
+
+    if (!isUniversityLook) {
+      return look;
+    }
+
+    const products = UNIVERSITY_PRODUCTS.map(product => ({
+      ...product
+    }));
+
+    const total = products.reduce(
+      (sum, product) => sum + product.price,
+      0
+    );
+
+    const unavailable = products.filter(
+      product => product.availability === "sold-out"
+    ).length;
+
+    return {
+      ...look,
+      title: "Between Lectures",
+      featured: true,
+      products,
+      total,
+      unavailable,
+
+      explanation:
+        "An effortless campus outfit for morning lectures, coffee breaks and afternoons in the library.",
+
+      style: {
+        ...look.style,
+
+        explanation:
+          "The grey zip-up hoodie adds a comfortable layer over a simple white tee. Wide-leg denim creates a relaxed silhouette, while white trainers bring the outfit together and keep it practical for walking around campus."
+      }
+    };
+  };
+
+  generateShop();
+})();
