@@ -1840,3 +1840,38 @@ input[type="range"] {
     transition-duration: 0.01ms !important;
   }
 }
+#shop .lb-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+#shop .lb-filters select {
+  width: 100%;
+  margin: 0;
+  padding: 8px 4px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid #b9aa97;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: border-color 0.25s ease;
+}
+
+#shop .lb-filters select:hover {
+  border-bottom-color: #75604e;
+}
+
+#shop .lb-filters select:focus,
+#shop .lb-filters select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 -2px 0 #594536;
+  border-bottom-color: #594536;
+}
+
+#shop .lb-filters label:focus-within {
+  color: #594536;
+}
