@@ -3084,4 +3084,649 @@ createRetailerDialog();
 drawWardrobe();
 drawSaved();
 generateShop();
-page("home");
+page("home");;(() => {
+  const rows = `
+university-hoodie st145519/v19671 sv131351/v57893
+university-tshirt sv131780/g91967 su794441/h72230
+university-jeans su177321/572871 su862675/h94996
+university-trainers su502483/al5649 su818927/y23262
+date-cardigan m:air-yarn-collared-relaxed-cropped-cardigan/p/clp61226121?color=IVORY su885844/v19004
+date-cami sv053850/y77590 su551280/am7668
+date-skirt m:satin-textured-midi-slip-skirt/p/clp61279661 su516168/w88961
+date-heels m:stiletto-heel-peep-toe-slingback-sandals/p/clp61265382?color=BLACK su067193/c36410
+work-blazer st166086/u68667 u:E460904-000/00
+work-blouse u:E479071-000/00?colorDisplayCode=00 ls461860/e30247
+work-trousers u:E487959-000/00?colorDisplayCode=09 st274236/c35780
+work-loafers su798997/w81363 m:leather-slip-on-flat-loafers/p/clp60715956
+formal-blazer m:tailored-fit-longline-blazer/p/clp23112258 ls359011/e22357
+formal-blouse m:satin-collared-button-through-shirt/p/clp61229705?color=IVORY ls442257/e28134
+formal-trousers m:wool-blend-high-waisted-wide-leg-trousers/p/clp23113334?color=BLACK st166107/c43337
+formal-heels m:leather-pointed-toe-slim-heel-court-shoes/p/clp23113712 st747176/103177
+trench ls447223/e88181 su637091/f45561
+stripe su820983/h86287 su906764/v27849
+pleat su850591/h99750 su772122/h60037
+flats su088165/837576 su611894/f21601
+berry a:asos-design/asos-design-faux-leather-bomber-jacket-in-burgundy/prd/208759516 su865818/y14628
+knit su884949/g05584 su216505/434687
+silver a:threadbare/threadbare-satin-maxi-skirt-in-silver/prd/204887686 su080733/952691
+denim su684863/f93644 sv057019/h09832
+tweed ls418166/q77479 su536473/av8742
+navy su909878/y32419 su467011/h44880
+sage sv118293/v94086 su960760/g62252
+rose su741671/ag5994 su374394/e53278
+cream su936903/y32769 ls412194/983878
+cargo a:asos-design/asos-design-00s-cargo-trousers-in-washed-khaki/prd/202672867 su054401/148016
+boots su053263/753844 su356685/e30895
+ruby sv020783/y37584 su824522/w95499
+  `;
+
+  const shops = {
+    n: ["Next", "https://www.next.co.uk/style/"],
+    m: ["M&S", "https://www.marksandspencer.com/"],
+    u: ["UNIQLO", "https://www.uniqlo.com/uk/en/products/"],
+    a: ["ASOS", "https://www.asos.com/"]
+  };
+
+  function product(code) {
+    const [id, path] = code.includes(":")
+      ? code.split(":")
+      : ["n", code];
+
+    const [store, base] = shops[id];
+
+    return {
+      store,
+      url: base + path
+    };
+  }
+
+  const links = new Map(
+    rows.trim().split("\n").map(line => {
+      const [key, first, other] = line.trim().split(/\s+/);
+
+      return [
+        key,
+        [product(first), product(other)]
+      ];
+    })
+  );
+
+  const theme = document.createElement("style");
+
+  theme.id = "stylelab-editorial-layout";
+
+  theme.textContent = `
+    #shopResults .shop-look {
+      background: #fff;
+      border: 1px solid #e9e3dc;
+      overflow: hidden;
+      box-shadow: none;
+    }
+
+    #shopResults .shop-look-heading {
+      padding: 32px 36px 26px;
+      background: #fff;
+    }
+
+    #shopResults .shop-look-heading h3 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(32px, 4vw, 52px);
+      font-weight: 400;
+      letter-spacing: -1.5px;
+      line-height: 1.15;
+      margin: 12px 0 18px;
+      color: #292722;
+    }
+
+    #shopResults .shop-look-heading .eyebrow {
+      font-size: 10px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #917d68;
+      margin: 0;
+    }
+
+    #shopResults .look-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    #shopResults .look-switch span {
+      color: #8a7d70;
+      font-size: 12px;
+    }
+
+    #shopResults .look-switch button {
+      background: transparent;
+      color: #302c27;
+      border: 0;
+      border-bottom: 1px solid #9c8974;
+      padding: 4px 0;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 0;
+    }
+
+    #shopResults .sl-canvas {
+      background: #f6f3ee;
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+    }
+
+    #shopResults .sl-board {
+      position: relative;
+      width: min(100%, 720px);
+      aspect-ratio: 1.27;
+      margin: 0 auto;
+      isolation: isolate;
+      background: #f6f3ee;
+    }
+
+    #shopResults .sl-piece {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      text-decoration: none;
+      mix-blend-mode: multiply;
+      cursor: pointer;
+      transition: transform .35s ease;
+    }
+
+    #shopResults .sl-piece img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+    }
+
+    #shopResults .sl-piece:nth-child(1) {
+      width: 44%;
+      height: 58%;
+      left: 5%;
+      top: 8%;
+      transform: rotate(-6deg);
+      z-index: 2;
+    }
+
+    #shopResults .sl-piece:nth-child(2) {
+      width: 32%;
+      height: 41%;
+      right: 12%;
+      top: 5%;
+      transform: rotate(6deg);
+      z-index: 3;
+    }
+
+    #shopResults .sl-piece:nth-child(3) {
+      width: 37%;
+      height: 55%;
+      right: 10%;
+      bottom: 3%;
+      transform: rotate(4deg);
+      z-index: 1;
+    }
+
+    #shopResults .sl-piece:nth-child(4) {
+      width: 31%;
+      height: 29%;
+      left: 13%;
+      bottom: 5%;
+      transform: rotate(-9deg);
+      z-index: 4;
+    }
+
+    #shopResults .sl-piece:hover {
+      transform: scale(1.045) rotate(0deg);
+      z-index: 8;
+    }
+
+    #shopResults .sl-piece:focus-visible {
+      outline: 2px solid #9a8065;
+      outline-offset: 4px;
+    }
+
+    #shopResults .sl-piece-number {
+      position: absolute;
+      left: 3%;
+      top: 7%;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #766756;
+      font-weight: 500;
+    }
+
+    #shopResults .sl-board-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 18px 28px;
+      color: #8e8172;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    #shopResults .sl-budget {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 28px 34px;
+      background: #fff;
+      border-bottom: 1px solid #eee9e2;
+    }
+
+    #shopResults .sl-budget span {
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      color: #8e7b65;
+      text-transform: uppercase;
+    }
+
+    #shopResults .sl-budget p {
+      font-size: 13px;
+      margin: 5px 0 0;
+      color: #81776b;
+    }
+
+    #shopResults .sl-budget strong {
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(25px, 3vw, 36px);
+      color: #292722;
+      white-space: nowrap;
+    }
+
+    #shopResults .sl-shopping {
+      padding: 28px 34px 12px;
+      background: #fff;
+    }
+
+    #shopResults .sl-shopping-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: 28px;
+      letter-spacing: -.5px;
+      font-weight: 400;
+      margin: 0 0 8px;
+      color: #292722;
+    }
+
+    #shopResults .sl-shopping-intro {
+      font-size: 13px;
+      line-height: 1.7;
+      margin: 0 0 16px;
+      color: #8a7f72;
+    }
+
+    #shopResults .sl-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 20px;
+      padding: 22px 0;
+      border-bottom: 1px solid #eee9e2;
+    }
+
+    #shopResults .sl-row:last-child {
+      border-bottom: 0;
+    }
+
+    #shopResults .sl-thumb {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 76px;
+      height: 90px;
+      overflow: hidden;
+      background: #f7f5f1;
+    }
+
+    #shopResults .sl-thumb img {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+    }
+
+    #shopResults .sl-info {
+      min-width: 0;
+    }
+
+    #shopResults .sl-info span {
+      color: #99836c;
+      font-size: 10px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+
+    #shopResults .sl-info h4 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 400;
+      font-size: 19px;
+      line-height: 1.35;
+      margin: 6px 0;
+      color: #282622;
+    }
+
+    #shopResults .sl-info p {
+      color: #81766a;
+      margin: 4px 0;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    #shopResults .sl-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    #shopResults .sl-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #292722;
+      color: #fff;
+      padding: 13px 20px;
+      font-size: 12px;
+      line-height: 1.4;
+      text-decoration: none;
+      border-radius: 2px;
+      white-space: nowrap;
+      transition: background .25s ease;
+    }
+
+    #shopResults .sl-primary:hover {
+      background: #78634f;
+    }
+
+    #shopResults .sl-secondary {
+      color: #766452;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    #shopResults .sl-secondary:hover {
+      color: #25231f;
+    }
+
+    #shopResults .sl-note {
+      background: #faf8f5;
+      padding: 20px 34px;
+      font-size: 12px;
+      color: #776c60;
+      line-height: 1.8;
+      margin: 0;
+    }
+
+    @media (max-width: 800px) {
+      #shopResults .shop-look-heading {
+        padding: 24px 20px;
+      }
+
+      #shopResults .sl-budget {
+        padding: 22px 20px;
+      }
+
+      #shopResults .sl-shopping {
+        padding: 24px 20px 10px;
+      }
+
+      #shopResults .sl-row {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      #shopResults .sl-thumb {
+        width: 64px;
+        height: 80px;
+      }
+
+      #shopResults .sl-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      #shopResults .sl-info h4 {
+        font-size: 17px;
+      }
+
+      #shopResults .sl-board-footer {
+        padding: 14px 16px;
+        font-size: 8px;
+        letter-spacing: 1px;
+      }
+
+      #shopResults .sl-note {
+        padding: 18px 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #shopResults .sl-piece {
+        transition: none;
+      }
+    }
+  `;
+
+  document.head.appendChild(theme);
+
+  const originalShoppingLook = shoppingLookHTML;
+
+  shoppingLookHTML = function (look) {
+    const second = originalShoppingLook(look)
+      .includes("Look 2 of 2");
+
+    const items = look.products.map((item, index) => {
+      const key = item.image
+        .split("/")
+        .pop()
+        .replace(/\.png$/i, "");
+
+      return {
+        key,
+        name: escapeHTML(item.name),
+        image: escapeHTML(item.image),
+        category: escapeHTML(item.category),
+        budget: money(item.price),
+        number: String(index + 1).padStart(2, "0"),
+        pair: links.get(key)
+      };
+    });
+
+    function productLink(item, index, content, className) {
+      const destination = item.pair?.[index];
+
+      if (!destination) {
+        return `
+          <div class="${className}">
+            ${content}
+          </div>
+        `;
+      }
+
+      return `
+        <a
+          class="${className}"
+          href="${escapeHTML(destination.url)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="${item.name} at ${escapeHTML(destination.store)}"
+        >
+          ${content}
+        </a>
+      `;
+    }
+
+    function collageItem(item) {
+      return productLink(
+        item,
+        0,
+        `
+          <img
+            src="${item.image}"
+            alt="${item.name}"
+            loading="eager"
+          >
+          <span class="sl-piece-number">
+            ${item.number}
+          </span>
+        `,
+        "sl-piece"
+      );
+    }
+
+    function shoppingRow(item) {
+      const primary = item.pair?.[0];
+      const alternative = item.pair?.[1];
+
+      return `
+        <div class="sl-row">
+          ${productLink(
+            item,
+            0,
+            `
+              <img
+                src="${item.image}"
+                alt="${item.name}"
+                loading="lazy"
+              >
+            `,
+            "sl-thumb"
+          )}
+
+          <div class="sl-info">
+            <span>
+              ${item.number} / ${item.category}
+            </span>
+
+            <h4>${item.name}</h4>
+
+            <p>
+              Suggested spend · ${item.budget}
+            </p>
+          </div>
+
+          <div class="sl-actions">
+            ${
+              primary
+                ? productLink(
+                    item,
+                    0,
+                    `View at ${escapeHTML(primary.store)} ↗`,
+                    "sl-primary"
+                  )
+                : "<span>Product unavailable</span>"
+            }
+
+            ${
+              alternative
+                ? productLink(
+                    item,
+                    1,
+                    `Alternative at ${escapeHTML(alternative.store)} ↗`,
+                    "sl-secondary"
+                  )
+                : ""
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <article class="shop-look">
+
+        <div class="shop-look-heading">
+          <p class="eyebrow">
+            ${escapeHTML(look.occasion.name)}
+            /
+            ${escapeHTML(look.style.name)}
+            /
+            ${escapeHTML(look.budget.name)}
+          </p>
+
+          <h3 aria-live="polite">
+            ${escapeHTML(look.title)}
+          </h3>
+
+          <div class="look-switch">
+            <span>
+              Look ${second ? 2 : 1} of 2
+            </span>
+
+            <button type="button" data-next-look>
+              ${
+                second
+                  ? "← Back to first look"
+                  : "Try another look →"
+              }
+            </button>
+          </div>
+        </div>
+
+        <div class="sl-canvas">
+          <div class="sl-board">
+            ${items.map(collageItem).join("")}
+          </div>
+
+          <div class="sl-board-footer">
+            <span>StyleLab / The Edit</span>
+            <span>Select a piece to shop ↗</span>
+          </div>
+        </div>
+
+        <div class="sl-budget">
+          <div>
+            <span>Outfit Budget Plan</span>
+            <p>${escapeHTML(look.budget.name)}</p>
+          </div>
+
+          <strong>
+            ${money(look.total)}
+          </strong>
+        </div>
+
+        <div class="sl-shopping">
+          <h4 class="sl-shopping-title">
+            Shop the pieces
+          </h4>
+
+          <p class="sl-shopping-intro">
+            Discover similar pieces through individual
+            retailer product pages.
+          </p>
+
+          ${items.map(shoppingRow).join("")}
+        </div>
+
+        <p class="sl-note">
+          Styling illustrations are AI-generated and may
+          differ from the linked products. Suggested spending
+          amounts are estimates. Please check the retailer's
+          product page for current prices, sizes and availability.
+        </p>
+
+      </article>
+    `;
+  };
+
+  generateShop();
+})();
