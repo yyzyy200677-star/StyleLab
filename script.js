@@ -265,7 +265,9 @@ const WORK_PRODUCTS = [
     category: "Outerwear",
     price: 69.90,
     image: "images/products/work-blazer.png",
-    url: "https://www.uniqlo.com/uk/en/products/E460904-000/00"
+    url: "https://www.uniqlo.com/uk/en/products/E460904-000/00",
+    availability: "sold-out",
+    search: "women dark grey tailored blazer"
   },
   {
     name: "Rayon Blouse",
@@ -273,7 +275,9 @@ const WORK_PRODUCTS = [
     category: "Top",
     price: 29.90,
     image: "images/products/work-blouse.png",
-    url: "https://www.uniqlo.com/uk/en/products/E479071-000/00?colorDisplayCode=00"
+    url: "https://www.uniqlo.com/uk/en/products/E479071-000/00?colorDisplayCode=00",
+    availability: "unverified",
+    search: "women white formal blouse"
   },
   {
     name: "Smart Easy Trousers",
@@ -281,7 +285,9 @@ const WORK_PRODUCTS = [
     category: "Bottom",
     price: 34.90,
     image: "images/products/work-trousers.png",
-    url: "https://www.uniqlo.com/uk/en/products/E487959-000/00?colorDisplayCode=09"
+    url: "https://www.uniqlo.com/uk/en/products/E487959-000/00?colorDisplayCode=09",
+    availability: "unverified",
+    search: "women black tailored trousers"
   },
   {
     name: "Leather Loafers",
@@ -289,7 +295,9 @@ const WORK_PRODUCTS = [
     category: "Shoes",
     price: 56,
     image: "images/products/work-loafers.png",
-    url: "https://www.marksandspencer.com/leather-slip-on-flat-loafers/p/clp60715956"
+    url: "https://www.marksandspencer.com/leather-slip-on-flat-loafers/p/clp60715956",
+    availability: "sold-out",
+    search: "women black leather flat loafers"
   }
 ];
 
@@ -323,17 +331,10 @@ let toastTimer;
 
 function store(key, data) {
   try {
-    localStorage.setItem(
-      key,
-      JSON.stringify(data)
-    );
-
+    localStorage.setItem(key, JSON.stringify(data));
     return true;
   } catch {
-    notify(
-      "Browser storage is full. Try smaller photos."
-    );
-
+    notify("Browser storage is full. Try smaller photos.");
     return false;
   }
 }
@@ -352,9 +353,7 @@ function notify(message) {
 }
 
 function page(name) {
-  if (!$(name)) {
-    return;
-  }
+  if (!$(name)) return;
 
   document.querySelectorAll(".page").forEach(section => {
     section.hidden = section.id !== name;
@@ -389,13 +388,8 @@ function textile(item) {
   const color = colours[item.color] || "#bdb2a8";
 
   return `
-    <div
-      class="garment"
-      style="--garment:${color}"
-    >
-      <div
-        class="garment-shape ${escapeHTML(item.category)}"
-      ></div>
+    <div class="garment" style="--garment:${color}">
+      <div class="garment-shape ${escapeHTML(item.category)}"></div>
       <span class="garment-label">
         ${escapeHTML(item.category)}
       </span>
@@ -410,7 +404,7 @@ function picture(item) {
   ) {
     return `
       <img
-        src="${item.image}"
+        src="${escapeHTML(item.image)}"
         alt="${escapeHTML(item.name)}"
       >
     `;
@@ -420,8 +414,7 @@ function picture(item) {
 }
 
 function drawWardrobe() {
-  const search = $("wardrobeSearch")
-    .value
+  const search = $("wardrobeSearch").value
     .trim()
     .toLowerCase();
 
@@ -443,11 +436,7 @@ function drawWardrobe() {
       item.season === season ||
       item.season === "all-season";
 
-    return (
-      matchesSearch &&
-      matchesCategory &&
-      matchesSeason
-    );
+    return matchesSearch && matchesCategory && matchesSeason;
   });
 
   $("itemCount").textContent = items.length;
@@ -492,9 +481,7 @@ function drawWardrobe() {
 }
 
 function detectDetails(text) {
-  const value = text
-    .toLowerCase()
-    .replace(/[_-]/g, " ");
+  const value = text.toLowerCase().replace(/[_-]/g, " ");
 
   const match = regex => regex.test(value);
 
@@ -523,8 +510,8 @@ function detectDetails(text) {
 
   const colorRules = [
     ["black", /\bblack\b|黑/],
-    ["white", /\bwhite\b|白/],
     ["cream", /\b(cream|ivory)\b|奶油|米白|象牙/],
+    ["white", /\bwhite\b|白/],
     ["beige", /\b(beige|camel|khaki|tan)\b|卡其|驼色|米色/],
     ["brown", /\b(brown|chocolate|coffee)\b|棕|褐|咖啡/],
     ["grey", /\b(grey|gray|silver)\b|灰|银/],
@@ -544,37 +531,23 @@ function detectDetails(text) {
 
   let season = "all-season";
 
-  if (
-    match(/\b(winter|wool|cashmere|puffer|down)\b|冬|羊毛|羊绒|羽绒/)
-  ) {
+  if (match(/\b(winter|wool|cashmere|puffer|down)\b|冬|羊毛|羊绒|羽绒/)) {
     season = "winter";
-  } else if (
-    match(/\b(summer|linen|shorts)\b|夏|亚麻|短裤/)
-  ) {
+  } else if (match(/\b(summer|linen|shorts)\b|夏|亚麻|短裤/)) {
     season = "summer";
-  } else if (
-    match(/\b(autumn|fall|trench)\b|秋|风衣/)
-  ) {
+  } else if (match(/\b(autumn|fall|trench)\b|秋|风衣/)) {
     season = "autumn";
-  } else if (
-    match(/\bspring\b|春/)
-  ) {
+  } else if (match(/\bspring\b|春/)) {
     season = "spring";
   }
 
   let style = "minimal";
 
-  if (
-    match(/\b(blazer|tailored|loafer|shirt|trench|formal)\b|西装|正装|衬衫/)
-  ) {
+  if (match(/\b(blazer|tailored|loafers?|shirt|trench|formal)\b|西装|正装|衬衫/)) {
     style = "classic";
-  } else if (
-    match(/\b(hoodie|denim|jean|sneaker|street)\b|卫衣|牛仔|运动鞋/)
-  ) {
+  } else if (match(/\b(hoodie|denim|jeans?|sneakers?|street)\b|卫衣|牛仔|运动鞋/)) {
     style = "streetwear";
-  } else if (
-    match(/\b(dress|silk|satin|blouse|floral)\b|丝绸|缎面|碎花/)
-  ) {
+  } else if (match(/\b(dress|silk|satin|blouse|floral)\b|丝绸|缎面|碎花/)) {
     style = "romantic";
   }
 
@@ -586,31 +559,21 @@ function detectDetails(text) {
     shoes: 2
   }[category] || 3;
 
-  if (
-    match(/\b(wool|cashmere|puffer|down)\b|羊毛|羊绒|羽绒/)
-  ) {
+  if (match(/\b(wool|cashmere|puffer|down)\b|羊毛|羊绒|羽绒/)) {
     warmth = 5;
   }
 
-  if (
-    match(/\b(linen|silk|shorts)\b|亚麻|真丝|短袖/)
-  ) {
+  if (match(/\b(linen|silk|shorts)\b|亚麻|真丝|短袖/)) {
     warmth = 1;
   }
 
   let formality = 3;
 
-  if (
-    match(/\b(blazer|formal|evening|heels|suit)\b|西装|礼服|高跟鞋/)
-  ) {
+  if (match(/\b(blazer|formal|evening|heels|suit)\b|西装|礼服|高跟鞋/)) {
     formality = 5;
-  } else if (
-    match(/\b(shirt|trench|loafer|tailored)\b|衬衫|风衣|乐福鞋/)
-  ) {
+  } else if (match(/\b(shirt|trench|loafers?|tailored)\b|衬衫|风衣|乐福鞋/)) {
     formality = 4;
-  } else if (
-    match(/\b(tee|hoodie|sneaker|jeans|shorts)\b|短袖|卫衣|运动鞋|牛仔/)
-  ) {
+  } else if (match(/\b(tee|hoodie|sneakers?|jeans|shorts)\b|短袖|卫衣|运动鞋|牛仔/)) {
     formality = 2;
   }
 
@@ -625,9 +588,7 @@ function detectDetails(text) {
 }
 
 function applyDetection() {
-  if (editing) {
-    return;
-  }
+  if (editing) return;
 
   const text =
     `${$("itemName").value.trim()} ${sourceFilename}`;
@@ -635,7 +596,6 @@ function applyDetection() {
   if (!text.trim()) {
     $("autoDetectionText").textContent =
       "Enter a clothing name to suggest its details.";
-
     return;
   }
 
@@ -651,7 +611,6 @@ function applyDetection() {
   if (!data.category || !data.color) {
     $("autoDetectionText").textContent =
       "Some information is uncertain. Please review Advanced Settings.";
-
     return;
   }
 
@@ -663,6 +622,7 @@ function modal(item = null) {
   $("itemForm").reset();
   $("advancedDetails").open = false;
   $("editingItemId").value = item?.id || "";
+
   $("modalTitle").textContent =
     item ? "Edit Clothing" : "Add Clothing";
 
@@ -702,6 +662,7 @@ function modal(item = null) {
 
 function closeModal() {
   $("itemModal").hidden = true;
+
   document.body.style.overflow = "";
 
   imageRequest++;
@@ -712,25 +673,19 @@ function closeModal() {
 
 function makePhoto(file) {
   return new Promise((resolve, reject) => {
-    if (
-      ![
-        "image/jpeg",
-        "image/png",
-        "image/webp"
-      ].includes(file.type)
-    ) {
-      reject(
-        Error("Choose a JPG, PNG or WebP photo.")
-      );
+    const allowed = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
 
+    if (!allowed.includes(file.type)) {
+      reject(Error("Choose a JPG, PNG or WebP photo."));
       return;
     }
 
     if (file.size > 12000000) {
-      reject(
-        Error("Please choose a photo under 12 MB.")
-      );
-
+      reject(Error("Please choose a photo under 12 MB."));
       return;
     }
 
@@ -766,10 +721,7 @@ function makePhoto(file) {
         canvas.height
       );
 
-      let result = canvas.toDataURL(
-        "image/jpeg",
-        0.7
-      );
+      let result = canvas.toDataURL("image/jpeg", 0.7);
 
       if (result.length > 350000) {
         const small = document.createElement("canvas");
@@ -792,16 +744,11 @@ function makePhoto(file) {
           small.height
         );
 
-        result = small.toDataURL(
-          "image/jpeg",
-          0.55
-        );
+        result = small.toDataURL("image/jpeg", 0.55);
       }
 
       if (result.length > 350000) {
-        reject(
-          Error("Photo is too large after compression.")
-        );
+        reject(Error("Photo is too large after compression."));
       } else {
         resolve(result);
       }
@@ -809,14 +756,24 @@ function makePhoto(file) {
 
     image.onerror = () => {
       URL.revokeObjectURL(url);
-
-      reject(
-        Error("The image could not be opened.")
-      );
+      reject(Error("The image could not be opened."));
     };
 
     image.src = url;
   });
+}
+
+function resetResults() {
+  results = [];
+
+  $("outfitResults").innerHTML = `
+    <div class="empty-state inside">
+      <h3>Wardrobe updated.</h3>
+      <p>Generate new outfits to see your changes.</p>
+    </div>
+  `;
+
+  $("resultsCount").textContent = "Ready to discover";
 }
 
 function saveItem(event) {
@@ -846,6 +803,7 @@ function saveItem(event) {
   };
 
   const before = items.slice();
+
   const index = items.findIndex(
     existing => existing.id === id
   );
@@ -862,18 +820,7 @@ function saveItem(event) {
   }
 
   closeModal();
-  results = [];
-
-  $("outfitResults").innerHTML = `
-    <div class="empty-state inside">
-      <h3>Wardrobe updated.</h3>
-      <p>Generate new outfits to see your changes.</p>
-    </div>
-  `;
-
-  $("resultsCount").textContent =
-    "Ready to discover";
-
+  resetResults();
   page("wardrobe");
 
   notify(
@@ -884,22 +831,15 @@ function saveItem(event) {
 }
 
 function removeItem(id) {
-  const item = items.find(
-    existing => existing.id === id
-  );
+  const item = items.find(existing => existing.id === id);
 
-  if (
-    !item ||
-    !confirm(`Remove ${item.name}?`)
-  ) {
+  if (!item || !confirm(`Remove ${item.name}?`)) {
     return;
   }
 
   const before = items.slice();
 
-  items = items.filter(
-    existing => existing.id !== id
-  );
+  items = items.filter(existing => existing.id !== id);
 
   if (!store(KEY, items)) {
     items = before;
@@ -915,18 +855,7 @@ function removeItem(id) {
 
   store(SAVED_KEY, saved);
 
-  results = [];
-
-  $("outfitResults").innerHTML = `
-    <div class="empty-state inside">
-      <h3>Wardrobe updated.</h3>
-      <p>Generate new looks to refresh your suggestions.</p>
-    </div>
-  `;
-
-  $("resultsCount").textContent =
-    "Ready to discover";
-
+  resetResults();
   drawWardrobe();
   drawSaved();
 
@@ -934,9 +863,7 @@ function removeItem(id) {
 }
 
 function addDemo() {
-  const existing = new Set(
-    items.map(item => item.id)
-  );
+  const existing = new Set(items.map(item => item.id));
 
   const additions = DEMO.filter(
     item => !existing.has(item.id)
@@ -951,6 +878,8 @@ function addDemo() {
       items = before;
       return;
     }
+
+    resetResults();
   }
 
   page("wardrobe");
@@ -963,35 +892,21 @@ function addDemo() {
 }
 
 function harmony(a, b) {
-  if (a.color === b.color) {
-    return 92;
-  }
+  if (a.color === b.color) return 92;
 
-  if (
-    neutral.has(a.color) &&
-    neutral.has(b.color)
-  ) {
+  if (neutral.has(a.color) && neutral.has(b.color)) {
     return 95;
   }
 
-  if (
-    neutral.has(a.color) ||
-    neutral.has(b.color)
-  ) {
+  if (neutral.has(a.color) || neutral.has(b.color)) {
     return 84;
   }
 
-  if (
-    warm.has(a.color) &&
-    warm.has(b.color)
-  ) {
+  if (warm.has(a.color) && warm.has(b.color)) {
     return 79;
   }
 
-  if (
-    cool.has(a.color) &&
-    cool.has(b.color)
-  ) {
+  if (cool.has(a.color) && cool.has(b.color)) {
     return 79;
   }
 
@@ -1012,9 +927,7 @@ function scoreSet(set, preferences) {
 
   for (let i = 0; i < set.length; i++) {
     for (let j = i + 1; j < set.length; j++) {
-      pairs.push(
-        harmony(set[i], set[j])
-      );
+      pairs.push(harmony(set[i], set[j]));
     }
   }
 
@@ -1031,14 +944,13 @@ function scoreSet(set, preferences) {
       (sum, item) => sum + item.warmth,
       0
     ) / clothing.length +
-    (clothing.some(
-      item => item.category === "outerwear"
-    ) ? 0.7 : 0);
+    (clothing.some(item => item.category === "outerwear")
+      ? 0.7
+      : 0);
 
   const weather = Math.max(
     0,
-    100 -
-    Math.abs(
+    100 - Math.abs(
       warmth - targetWarmth(preferences.temperature)
     ) * 24
   );
@@ -1049,15 +961,13 @@ function scoreSet(set, preferences) {
     work: 4,
     formal: 5,
     evening: 4
-  }[preferences.occasion];
+  }[preferences.occasion] ?? 3;
 
   const occasion = set.reduce(
     (sum, item) =>
       sum + Math.max(
         0,
-        100 - Math.abs(
-          item.formality - formality
-        ) * 22
+        100 - Math.abs(item.formality - formality) * 22
       ),
     0
   ) / set.length;
@@ -1066,11 +976,7 @@ function scoreSet(set, preferences) {
     ? 80
     : set.reduce(
         (sum, item) =>
-          sum + (
-            item.style === preferences.style
-              ? 100
-              : 45
-          ),
+          sum + (item.style === preferences.style ? 100 : 45),
         0
       ) / set.length;
 
@@ -1081,20 +987,15 @@ function scoreSet(set, preferences) {
     explore: [0.16, 0.29, 0.26, 0.29]
   };
 
-  const weights =
-    presets[preferences.mode] || presets.balanced;
+  const weights = presets[preferences.mode] || presets.balanced;
 
   const colourWeight = Math.max(
     0.05,
-    weights[0] +
-    (preferences.colourWeight - 50) / 500
+    weights[0] + (preferences.colourWeight - 50) / 500
   );
 
   const totalWeight =
-    colourWeight +
-    weights[1] +
-    weights[2] +
-    weights[3];
+    colourWeight + weights[1] + weights[2] + weights[3];
 
   const novelty = preferences.mode === "explore"
     ? Math.max(0, 100 - style) * 0.18
@@ -1122,25 +1023,11 @@ function scoreSet(set, preferences) {
 }
 
 function assemble(preferences) {
-  const tops = items.filter(
-    item => item.category === "top"
-  );
-
-  const bottoms = items.filter(
-    item => item.category === "bottom"
-  );
-
-  const dresses = items.filter(
-    item => item.category === "dress"
-  );
-
-  const coats = items.filter(
-    item => item.category === "outerwear"
-  );
-
-  const shoes = items.filter(
-    item => item.category === "shoes"
-  );
+  const tops = items.filter(item => item.category === "top");
+  const bottoms = items.filter(item => item.category === "bottom");
+  const dresses = items.filter(item => item.category === "dress");
+  const coats = items.filter(item => item.category === "outerwear");
+  const shoes = items.filter(item => item.category === "shoes");
 
   const bases = [];
 
@@ -1155,30 +1042,21 @@ function assemble(preferences) {
   }
 
   const outerwear =
-    preferences.temperature < 13 &&
-    coats.length
+    preferences.temperature < 13 && coats.length
       ? coats
       : [null, ...coats];
 
-  const footwear =
-    shoes.length ? shoes : [null];
+  const footwear = shoes.length ? shoes : [null];
 
   const options = [];
 
   for (const base of bases) {
     for (const coat of outerwear) {
       for (const shoe of footwear) {
-        const group = [
-          ...base,
-          coat,
-          shoe
-        ].filter(Boolean);
+        const group = [...base, coat, shoe].filter(Boolean);
 
         options.push({
-          id: group
-            .map(item => item.id)
-            .sort()
-            .join("|"),
+          id: group.map(item => item.id).sort().join("|"),
           itemIds: group.map(item => item.id),
           ...scoreSet(group, preferences)
         });
@@ -1187,9 +1065,7 @@ function assemble(preferences) {
   }
 
   options.sort(
-    (a, b) =>
-      b.total - a.total ||
-      a.id.localeCompare(b.id)
+    (a, b) => b.total - a.total || a.id.localeCompare(b.id)
   );
 
   const chosen = [];
@@ -1206,26 +1082,16 @@ function assemble(preferences) {
     ) {
       chosen.push(option);
 
-      option.itemIds.forEach(
-        id => used.add(id)
-      );
+      option.itemIds.forEach(id => used.add(id));
     }
 
-    if (chosen.length === 6) {
-      break;
-    }
+    if (chosen.length === 6) break;
   }
 
   for (const option of options) {
-    if (chosen.length >= 6) {
-      break;
-    }
+    if (chosen.length >= 6) break;
 
-    if (
-      !chosen.some(
-        existing => existing.id === option.id
-      )
-    ) {
+    if (!chosen.some(existing => existing.id === option.id)) {
       chosen.push(option);
     }
   }
@@ -1234,23 +1100,15 @@ function assemble(preferences) {
 }
 
 function isSaved(id) {
-  return saved.some(
-    look => look.id === id
-  );
+  return saved.some(look => look.id === id);
 }
 
 function outfitHTML(outfit) {
   const clothes = outfit.itemIds
-    .map(
-      id => items.find(
-        item => item.id === id
-      )
-    )
+    .map(id => items.find(item => item.id === id))
     .filter(Boolean);
 
-  if (!clothes.length) {
-    return "";
-  }
+  if (!clothes.length) return "";
 
   const title = clothes
     .slice(0, 2)
@@ -1277,33 +1135,21 @@ function outfitHTML(outfit) {
         <h3>${escapeHTML(title)}</h3>
 
         <p>
-          ${clothes.map(
-            item => escapeHTML(item.name)
+          ${clothes.map(item =>
+            escapeHTML(item.name)
           ).join(" · ")}
         </p>
 
         <details class="score-details">
           <summary>Why this outfit?</summary>
 
-          <div>
-            Weather suitability: ${outfit.weather}/100
-          </div>
-
-          <div>
-            Occasion suitability: ${outfit.occasion}/100
-          </div>
-
-          <div>
-            Colour harmony: ${outfit.colour}/100
-          </div>
-
-          <div>
-            Style preference: ${outfit.style}/100
-          </div>
+          <div>Weather suitability: ${outfit.weather}/100</div>
+          <div>Occasion suitability: ${outfit.occasion}/100</div>
+          <div>Colour harmony: ${outfit.colour}/100</div>
+          <div>Style preference: ${outfit.style}/100</div>
 
           <p>
-            These are experimental recommendation scores,
-            not objective fashion judgements.
+            These experimental scores reflect your selected preferences.
           </p>
         </details>
 
@@ -1361,10 +1207,7 @@ function generate() {
     preferences.temperature < -20 ||
     preferences.temperature > 50
   ) {
-    notify(
-      "Enter a temperature between -20 and 50°C."
-    );
-
+    notify("Enter a temperature between -20 and 50°C.");
     return;
   }
 
@@ -1392,17 +1235,13 @@ function toggleSaved(id) {
     results.find(look => look.id === id) ||
     saved.find(look => look.id === id);
 
-  if (!outfit) {
-    return;
-  }
+  if (!outfit) return;
 
   const previous = saved.slice();
   const selected = isSaved(id);
 
   if (selected) {
-    saved = saved.filter(
-      look => look.id !== id
-    );
+    saved = saved.filter(look => look.id !== id);
   } else {
     saved.push({ ...outfit });
   }
@@ -1438,8 +1277,7 @@ function drawSaved() {
 
   updateSavedCount();
 
-  $("savedEmpty").hidden =
-    valid.length > 0;
+  $("savedEmpty").hidden = valid.length > 0;
 
   $("savedLooksGrid").innerHTML =
     valid.map(outfitHTML).join("");
@@ -1453,25 +1291,22 @@ function shopSelections() {
   return {
     occasion: document.querySelector(
       'input[name="shopOccasion"]:checked'
-    ).value,
+    )?.value || "work",
+
     budget: document.querySelector(
       'input[name="shopBudget"]:checked'
-    ).value,
+    )?.value || "100to250",
+
     style: document.querySelector(
       'input[name="shopStyle"]:checked'
-    ).value
+    )?.value || "minimal"
   };
 }
 
 function createShoppingLook(selection) {
-  const occasion =
-    SHOP_OCCASIONS[selection.occasion];
-
-  const style =
-    SHOP_STYLES[selection.style];
-
-  const budget =
-    SHOP_BUDGETS[selection.budget];
+  const occasion = SHOP_OCCASIONS[selection.occasion];
+  const style = SHOP_STYLES[selection.style];
+  const budget = SHOP_BUDGETS[selection.budget];
 
   const featured =
     selection.occasion === "work" &&
@@ -1501,7 +1336,9 @@ function createShoppingLook(selection) {
       price: budget.prices[index],
       image: "",
       url: RETAILER_BROWSE[index],
-      direct: false
+      direct: false,
+      availability: "suggestion",
+      search: `women ${name}`
     }));
   }
 
@@ -1510,6 +1347,10 @@ function createShoppingLook(selection) {
     0
   );
 
+  const unavailable = products.filter(
+    product => product.availability === "sold-out"
+  ).length;
+
   return {
     occasion,
     style,
@@ -1517,10 +1358,37 @@ function createShoppingLook(selection) {
     products,
     total,
     featured,
+    unavailable,
     title: `${style.title} — ${occasion.name}`,
-    explanation:
-      `${style.explanation} ${occasion.description}`
+    explanation: `${style.explanation} ${occasion.description}`
   };
+}
+
+function alternativeURL(product) {
+  const query = product.search || product.name;
+
+  return `https://www.asos.com/search/?q=${encodeURIComponent(query)}`;
+}
+
+function availabilityHTML(product) {
+  if (!product.direct) return "";
+
+  const soldOut = product.availability === "sold-out";
+
+  const label = soldOut
+    ? "Out of Stock"
+    : "Availability Not Verified";
+
+  const className = soldOut
+    ? "stock-unavailable"
+    : "stock-unverified";
+
+  return `
+    <span class="stock-label ${className}">
+      <span class="stock-dot" aria-hidden="true"></span>
+      ${label}
+    </span>
+  `;
 }
 
 function shoppingPhotosHTML(products) {
@@ -1537,17 +1405,11 @@ function shoppingPhotosHTML(products) {
           </div>
 
           <div class="shop-photo-caption">
-            <span>
-              ${escapeHTML(product.category)}
-            </span>
+            <span>${escapeHTML(product.category)}</span>
 
-            <strong>
-              ${escapeHTML(product.name)}
-            </strong>
+            <strong>${escapeHTML(product.name)}</strong>
 
-            <small>
-              ${escapeHTML(product.brand)}
-            </small>
+            <small>${escapeHTML(product.brand)}</small>
           </div>
         </article>
       `).join("")}
@@ -1564,9 +1426,7 @@ function shoppingInspirationHTML(products) {
             0${index + 1} / ${escapeHTML(product.category)}
           </span>
 
-          <strong>
-            ${escapeHTML(product.name)}
-          </strong>
+          <strong>${escapeHTML(product.name)}</strong>
         </div>
       `).join("")}
     </div>
@@ -1574,46 +1434,103 @@ function shoppingInspirationHTML(products) {
 }
 
 function shoppingProductHTML(product, featured) {
+  const soldOut = product.availability === "sold-out";
+
   const linkLabel = product.direct
-    ? "View Product ↗"
+    ? soldOut
+      ? "Original Product ↗"
+      : "View Product ↗"
     : "Browse Retailer ↗";
 
-  const type = featured
-    ? "Specific product example"
-    : "Illustrative shopping allocation";
+  const alternativeLabel = featured
+    ? "Find Alternatives ↗"
+    : "Search Similar Items ↗";
 
   return `
     <div class="shop-product">
-      <div>
-        <h4>
-          ${escapeHTML(product.name)}
-        </h4>
+      <div class="shop-product-information">
+        <h4>${escapeHTML(product.name)}</h4>
 
-        <p>
-          ${escapeHTML(product.brand)}
-        </p>
+        <p>${escapeHTML(product.brand)}</p>
 
-        <p>
-          ${escapeHTML(product.category)}
-        </p>
+        <p>${escapeHTML(product.category)}</p>
 
-        <p>
-          ${type}
-        </p>
+        ${featured
+          ? availabilityHTML(product)
+          : `<p>Suggested spending allocation</p>`}
       </div>
 
       <div class="shop-product-side">
-        <strong>
-          ${money(product.price)}
-        </strong>
+        <strong>${money(product.price)}</strong>
 
-        <a
-          href="${escapeHTML(product.url)}"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          ${linkLabel}
-        </a>
+        <small class="shop-price-note">
+          ${featured ? "Reference price" : "Suggested budget"}
+        </small>
+
+        <div class="shop-purchase-actions">
+          <a
+            href="${escapeHTML(product.url)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shop-original-link"
+            aria-label="${escapeHTML(linkLabel)} ${escapeHTML(product.name)}"
+          >
+            ${linkLabel}
+          </a>
+
+          <a
+            href="${escapeHTML(alternativeURL(product))}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shop-alternative-link"
+            aria-label="Search ASOS for ${escapeHTML(product.name)} alternatives"
+          >
+            ${alternativeLabel}
+          </a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function shoppingNoticeHTML(look) {
+  if (!look.featured) return "";
+
+  if (look.unavailable > 0) {
+    return `
+      <div class="shop-stock-notice">
+        <div class="stock-notice-icon" aria-hidden="true">
+          i
+        </div>
+
+        <div>
+          <strong>
+            ${look.unavailable}
+            ${look.unavailable === 1 ? "item was" : "items were"}
+            out of stock at the last check.
+          </strong>
+
+          <p>
+            Explore similar pieces using Find Alternatives.
+            Check the retailer's website for current availability.
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="shop-stock-notice">
+      <div class="stock-notice-icon" aria-hidden="true">
+        i
+      </div>
+
+      <div>
+        <strong>Check availability before purchasing.</strong>
+
+        <p>
+          Product availability and prices may change.
+        </p>
       </div>
     </div>
   `;
@@ -1622,19 +1539,19 @@ function shoppingProductHTML(product, featured) {
 function shoppingLookHTML(look) {
   const disclosure = look.featured
     ? `
-      Styling images are illustrative; actual products may differ.
-      These links lead to specific retailer product pages.
-      Prices shown are reference figures, not live checkout prices.
-      The jacket's current selling price has not been confirmed.
-      Please check item details, colour, size, availability
-      and final prices on the retailer's website.
+      Styling images are illustrative and actual products may differ.
+      Prices are reference figures and include unavailable items.
+      Stock labels reflect previous manual checks.
+      StyleLab does not monitor live retailer inventory.
+      Alternative links open relevant searches on ASOS.
+      Please confirm colours, sizes, prices and availability
+      directly with each retailer.
     `
     : `
-      This is an illustrative styling plan rather than a verified
-      collection of purchasable products. The prices represent
-      suggested spending allocations, not actual retailer prices.
-      Browse Retailer links open shopping websites where you may
-      search for similar clothing.
+      This styling plan uses suggested spending allocations.
+      Product names describe recommended clothing styles.
+      Retailer links and search results are provided for inspiration.
+      Actual prices and availability may vary.
     `;
 
   const headingType = look.featured
@@ -1658,13 +1575,9 @@ function shoppingLookHTML(look) {
           ${headingType}
         </span>
 
-        <h3>
-          ${escapeHTML(look.title)}
-        </h3>
+        <h3>${escapeHTML(look.title)}</h3>
 
-        <p>
-          ${escapeHTML(look.explanation)}
-        </p>
+        <p>${escapeHTML(look.explanation)}</p>
       </div>
 
       ${visual}
@@ -1682,10 +1595,10 @@ function shoppingLookHTML(look) {
           </p>
         </div>
 
-        <strong>
-          ${money(look.total)}
-        </strong>
+        <strong>${money(look.total)}</strong>
       </div>
+
+      ${shoppingNoticeHTML(look)}
 
       <div class="shop-product-list">
         ${look.products.map(product =>
@@ -1712,8 +1625,223 @@ function generateShop() {
     ? "Featured product selection"
     : "Illustrative styling plan";
 
-  $("shopResults").innerHTML =
-    shoppingLookHTML(look);
+  $("shopResults").innerHTML = shoppingLookHTML(look);
+}
+
+function installShoppingStyles() {
+  if ($("stylelab-shopping-styles")) return;
+
+  const style = document.createElement("style");
+
+  style.id = "stylelab-shopping-styles";
+
+  style.textContent = `
+    .shop-product .stock-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      width: fit-content;
+      max-width: 100%;
+      padding: 6px 11px;
+      border-radius: 20px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.4;
+      letter-spacing: 0.15px;
+      margin-top: 10px;
+      text-transform: none;
+      box-sizing: border-box;
+    }
+
+    .shop-product .stock-unavailable {
+      background: #f3e6e3;
+      color: #874b43;
+    }
+
+    .shop-product .stock-unverified {
+      background: #eeeae3;
+      color: #665e52;
+    }
+
+    .stock-label .stock-dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      min-width: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .shop-product-information {
+      min-width: 0;
+    }
+
+    .shop-product .shop-product-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .shop-product .shop-price-note {
+      color: #796f65;
+      font-size: 11px;
+      line-height: 1.5;
+      font-weight: 400;
+    }
+
+    .shop-purchase-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .shop-product .shop-product-side .shop-original-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      color: #645d55;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.5;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      letter-spacing: 0;
+      text-transform: none;
+      transition: color 0.2s ease;
+    }
+
+    .shop-product .shop-product-side .shop-original-link:hover {
+      color: #181714;
+    }
+
+    .shop-product .shop-product-side .shop-alternative-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: fit-content;
+      max-width: 100%;
+      padding: 11px 17px;
+      margin: 0;
+      box-sizing: border-box;
+      border-radius: 24px;
+      border: 1px solid #34332f;
+      background: #34332f;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.4;
+      font-weight: 500;
+      letter-spacing: 0.15px;
+      text-decoration: none;
+      text-transform: none;
+      text-align: center;
+      transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        transform 0.25s ease;
+    }
+
+    .shop-product .shop-product-side .shop-alternative-link:hover {
+      background: #f5f1eb;
+      color: #34332f;
+      transform: translateY(-2px);
+    }
+
+    .shop-purchase-actions a:focus-visible {
+      outline: 2px solid #806b54;
+      outline-offset: 5px;
+    }
+
+    .shop-stock-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 20px 22px;
+      margin: 20px 0 24px;
+      background: #f2eee7;
+      border: 1px solid #e8e1d7;
+      border-radius: 14px;
+      color: #514a42;
+    }
+
+    .shop-stock-notice .stock-notice-icon {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 21px;
+      height: 21px;
+      border: 1px solid #8e8171;
+      border-radius: 50%;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .shop-stock-notice strong {
+      display: block;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.6;
+      font-weight: 600;
+      color: #494139;
+    }
+
+    .shop-stock-notice p {
+      margin: 5px 0 0;
+      font-size: 12px;
+      line-height: 1.75;
+      color: #70665b;
+    }
+
+    @media (max-width: 650px) {
+      .shop-product-list .shop-product {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      .shop-product .shop-product-side {
+        width: 100%;
+        align-items: flex-start;
+        text-align: left;
+      }
+
+      .shop-purchase-actions {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .shop-stock-notice {
+        padding: 16px;
+        gap: 12px;
+      }
+
+      .shop-product .shop-product-side .shop-alternative-link {
+        font-size: 11px;
+        padding: 10px 14px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
 }
 
 document.addEventListener("click", event => {
@@ -1724,9 +1852,7 @@ document.addEventListener("click", event => {
     return;
   }
 
-  if (
-    event.target.closest('[data-action="add"]')
-  ) {
+  if (event.target.closest('[data-action="add"]')) {
     modal();
     return;
   }
@@ -1738,9 +1864,7 @@ document.addEventListener("click", event => {
       existing => existing.id === edit.dataset.edit
     );
 
-    if (item) {
-      modal(item);
-    }
+    if (item) modal(item);
 
     return;
   }
@@ -1757,124 +1881,83 @@ document.addEventListener("click", event => {
   );
 
   if (saveButton) {
-    toggleSaved(
-      saveButton.dataset.toggleSave
-    );
+    toggleSaved(saveButton.dataset.toggleSave);
   }
 });
 
-$("itemName").addEventListener(
-  "input",
-  applyDetection
-);
+$("itemName").addEventListener("input", applyDetection);
 
-$("itemImage").addEventListener(
-  "change",
-  async event => {
-    const file = event.target.files[0];
+$("itemImage").addEventListener("change", async event => {
+  const file = event.target.files[0];
 
-    if (!file) {
-      return;
-    }
+  if (!file) return;
 
-    const request = ++imageRequest;
+  const request = ++imageRequest;
 
-    sourceFilename = file.name.replace(
-      /\.[^.]+$/,
-      ""
-    );
+  sourceFilename = file.name.replace(/\.[^.]+$/, "");
+
+  if (!editing && !$("itemName").value.trim()) {
+    const suggested = sourceFilename
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
 
     if (
-      !editing &&
-      !$("itemName").value.trim()
+      /[a-zA-Z\u4e00-\u9fff]/.test(suggested) &&
+      !/^(img|image|photo|dsc|screenshot|截屏)\s*\d*$/i.test(suggested)
     ) {
-      const suggested = sourceFilename
-        .replace(/[_-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      if (
-        /[a-zA-Z\u4e00-\u9fff]/.test(suggested) &&
-        !/^(img|image|photo|dsc|screenshot|截屏)\s*\d*$/i.test(suggested)
-      ) {
-        $("itemName").value = suggested;
-      }
-    }
-
-    applyDetection();
-
-    $("saveItemBtn").disabled = true;
-
-    try {
-      const processed = await makePhoto(file);
-
-      if (request !== imageRequest) {
-        return;
-      }
-
-      photo = processed;
-      $("imagePreview").src = photo;
-      $("imagePreview").hidden = false;
-
-      notify("Photo ready.");
-    } catch (error) {
-      if (request === imageRequest) {
-        notify(error.message);
-        sourceFilename = "";
-      }
-    } finally {
-      if (request === imageRequest) {
-        $("saveItemBtn").disabled = false;
-      }
+      $("itemName").value = suggested;
     }
   }
-);
 
-$("itemForm").addEventListener(
-  "submit",
-  saveItem
-);
+  applyDetection();
 
-$("closeModalBtn").addEventListener(
-  "click",
-  closeModal
-);
+  $("saveItemBtn").disabled = true;
 
-$("cancelModalBtn").addEventListener(
-  "click",
-  closeModal
-);
+  try {
+    const processed = await makePhoto(file);
 
-$("itemModal").addEventListener(
-  "click",
-  event => {
-    if (event.target === $("itemModal")) {
-      closeModal();
+    if (request !== imageRequest) return;
+
+    photo = processed;
+
+    $("imagePreview").src = photo;
+    $("imagePreview").hidden = false;
+
+    notify("Photo ready.");
+  } catch (error) {
+    if (request === imageRequest) {
+      notify(error.message);
+      sourceFilename = "";
+    }
+  } finally {
+    if (request === imageRequest) {
+      $("saveItemBtn").disabled = false;
     }
   }
-);
+});
 
-document.addEventListener(
-  "keydown",
-  event => {
-    if (
-      event.key === "Escape" &&
-      !$("itemModal").hidden
-    ) {
-      closeModal();
-    }
+$("itemForm").addEventListener("submit", saveItem);
+
+$("closeModalBtn").addEventListener("click", closeModal);
+
+$("cancelModalBtn").addEventListener("click", closeModal);
+
+$("itemModal").addEventListener("click", event => {
+  if (event.target === $("itemModal")) {
+    closeModal();
   }
-);
+});
 
-$("loadDemoBtn").addEventListener(
-  "click",
-  addDemo
-);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("itemModal").hidden) {
+    closeModal();
+  }
+});
 
-$("wardrobeDemoBtn").addEventListener(
-  "click",
-  addDemo
-);
+$("loadDemoBtn").addEventListener("click", addDemo);
+
+$("wardrobeDemoBtn").addEventListener("click", addDemo);
 
 [
   "wardrobeSearch",
@@ -1882,40 +1965,27 @@ $("wardrobeDemoBtn").addEventListener(
   "seasonFilter"
 ].forEach(id => {
   $(id).addEventListener(
-    id === "wardrobeSearch"
-      ? "input"
-      : "change",
+    id === "wardrobeSearch" ? "input" : "change",
     drawWardrobe
   );
 });
 
-$("colourWeight").addEventListener(
-  "input",
-  event => {
-    $("colourWeightValue").textContent =
-      `${event.target.value}%`;
-  }
-);
+$("colourWeight").addEventListener("input", event => {
+  $("colourWeightValue").textContent =
+    `${event.target.value}%`;
+});
 
-$("generateBtn").addEventListener(
-  "click",
-  generate
-);
+$("generateBtn").addEventListener("click", generate);
 
-$("shopGenerateBtn").addEventListener(
-  "click",
-  generateShop
-);
+$("shopGenerateBtn").addEventListener("click", generateShop);
 
 document.querySelectorAll(
   'input[name="shopOccasion"], input[name="shopBudget"], input[name="shopStyle"]'
 ).forEach(input => {
-  input.addEventListener(
-    "change",
-    generateShop
-  );
+  input.addEventListener("change", generateShop);
 });
 
+installShoppingStyles();
 drawWardrobe();
 drawSaved();
 generateShop();
