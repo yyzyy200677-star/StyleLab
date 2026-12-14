@@ -3989,3 +3989,80 @@ ruby sv020783/y37584 su824522/w95499
     )
   }).observe(header)
 })()
+;(() => {
+  const original = picture
+
+  const x = [16, 290, 561, 832, 1105]
+  const y = [0, 285, 579, 880, 1204, 1402]
+
+  picture = function(item) {
+    const i = DEMO.findIndex(d =>
+      d.id === item.id &&
+      d.name === item.name &&
+      d.category === item.category &&
+      d.color === item.color
+    )
+
+    if (i < 0 || i >= 20 || item.image) {
+      return original(item)
+    }
+
+    const c = i % 4
+    const r = Math.floor(i / 4)
+
+    const box = [
+      x[c],
+      y[r],
+      x[c + 1] - x[c],
+      y[r + 1] - y[r]
+    ]
+
+    return `
+      <svg
+        role="img"
+        aria-label="${escapeHTML(item.name)}"
+        viewBox="${box.join(" ")}"
+        overflow="hidden"
+        style="
+          display:block;
+          width:90%;
+          height:auto;
+          max-height:94%;
+          mix-blend-mode:multiply;
+        "
+      >
+        <image
+          href="images/products/closet20.png"
+          width="1122"
+          height="1402"
+        />
+      </svg>
+    `
+  }
+
+  const style = document.createElement("style")
+
+  style.textContent = `
+    .wardrobe-photo:has(svg),
+    .outfit-piece:has(svg) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f5f3ef;
+      overflow: hidden;
+      aspect-ratio: 1;
+    }
+
+    .outfit-piece:first-child:nth-last-child(3):has(svg) {
+      grid-row: span 2;
+      aspect-ratio: auto;
+    }
+  `
+
+  document.head.append(style)
+
+  drawWardrobe()
+  drawSaved()
+
+  if (results.length) renderResults()
+})()
