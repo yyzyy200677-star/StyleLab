@@ -1,15 +1,18 @@
-
 const KEY = "stylelab_items_2026";
 const SAVED_KEY = "stylelab_looks_2026";
+
 const $ = id => document.getElementById(id);
 
-const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;"
-})[character]);
+const escapeHTML = value => String(value ?? "").replace(
+  /[&<>"']/g,
+  character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]
+);
 
 const colours = {
   black: "#343331",
@@ -27,15 +30,30 @@ const colours = {
 };
 
 const neutral = new Set([
-  "black", "white", "cream", "beige", "brown", "grey", "navy"
+  "black",
+  "white",
+  "cream",
+  "beige",
+  "brown",
+  "grey",
+  "navy"
 ]);
 
 const warm = new Set([
-  "cream", "beige", "brown", "pink", "red", "yellow"
+  "cream",
+  "beige",
+  "brown",
+  "pink",
+  "red",
+  "yellow"
 ]);
 
 const cool = new Set([
-  "white", "grey", "blue", "navy", "green"
+  "white",
+  "grey",
+  "blue",
+  "navy",
+  "green"
 ]);
 
 const DEMO = [
@@ -75,11 +93,11 @@ const DEMO = [
 const SHOP_OCCASIONS = {
   university: {
     name: "University",
-    description: "Comfortable and practical for lectures, campus and everyday movement."
+    description: "Comfortable, practical styling for lectures, campus and everyday movement."
   },
   date: {
     name: "Date Night",
-    description: "Considered evening styling with expressive details and a relaxed sense of confidence."
+    description: "Considered evening styling with expressive details and a confident silhouette."
   },
   work: {
     name: "Work",
@@ -87,7 +105,7 @@ const SHOP_OCCASIONS = {
   },
   formal: {
     name: "Formal Event",
-    description: "An elevated outfit for celebrations, ceremonies and special occasions."
+    description: "An elevated look for celebrations, ceremonies and special occasions."
   }
 };
 
@@ -95,26 +113,22 @@ const SHOP_STYLES = {
   minimal: {
     name: "Minimal",
     title: "The Modern Edit",
-    explanation: "A restrained palette and clean silhouettes create a versatile outfit.",
-    palette: ["#4a4947", "#eee6da", "#393735", "#242321"]
+    explanation: "Clean silhouettes and a restrained colour palette create an understated look."
   },
   classic: {
     name: "Classic",
     title: "The Timeless Edit",
-    explanation: "Structured shapes and understated colours create a polished, enduring look.",
-    palette: ["#5d5c64", "#f2eee6", "#444a59", "#392e2a"]
+    explanation: "Structured shapes and considered details bring an enduring sense of elegance."
   },
   romantic: {
     name: "Romantic",
     title: "The Soft Edit",
-    explanation: "Soft textures, gentle colours and flowing shapes bring a romantic character.",
-    palette: ["#c8a6a6", "#f1dcd8", "#c3a5a0", "#866e69"]
+    explanation: "Gentle textures and flowing pieces create a soft, expressive aesthetic."
   },
   streetwear: {
     name: "Streetwear",
     title: "The Urban Edit",
-    explanation: "Relaxed proportions and practical footwear offer a contemporary interpretation.",
-    palette: ["#55575a", "#ddd8d0", "#757e8b", "#343a43"]
+    explanation: "Relaxed proportions and contemporary essentials combine style with practicality."
   }
 };
 
@@ -228,76 +242,71 @@ const SHOP_TEMPLATES = {
 const SHOP_BUDGETS = {
   under100: {
     name: "Under £100",
-    prices: [27, 18, 29, 24],
-    label: "Value-focused"
+    prices: [27, 18, 29, 24]
   },
   "100to250": {
     name: "£100–£250",
-    prices: [65, 34, 49, 52],
-    label: "Everyday investment"
+    prices: [65, 34, 49, 52]
   },
   "250to500": {
     name: "£250–£500",
-    prices: [128, 68, 112, 92],
-    label: "Elevated essentials"
+    prices: [128, 68, 112, 92]
   },
   over500: {
     name: "£500+",
-    prices: [245, 145, 210, 170],
-    label: "Premium edit"
+    prices: [245, 145, 210, 170]
   }
 };
 
-const VERIFIED_WORK_EDIT = [
+const WORK_PRODUCTS = [
   {
     name: "Tailored Jacket",
     brand: "UNIQLO",
     category: "Outerwear",
     price: 69.90,
-    color: "#494949",
-    url: "https://www.uniqlo.com/uk/en/products/E460904-000/00",
-    direct: true
+    image: "images/products/work-blazer.png",
+    url: "https://www.uniqlo.com/uk/en/products/E460904-000/00"
   },
   {
     name: "Rayon Blouse",
     brand: "UNIQLO",
     category: "Top",
     price: 29.90,
-    color: "#eee9df",
-    url: "https://www.uniqlo.com/uk/en/products/E479071-000/00?colorDisplayCode=00",
-    direct: true
+    image: "images/products/work-blouse.png",
+    url: "https://www.uniqlo.com/uk/en/products/E479071-000/00?colorDisplayCode=00"
   },
   {
     name: "Smart Easy Trousers",
     brand: "UNIQLO",
     category: "Bottom",
     price: 34.90,
-    color: "#393735",
-    url: "https://www.uniqlo.com/uk/en/products/E487959-000/00?colorDisplayCode=09",
-    direct: true
+    image: "images/products/work-trousers.png",
+    url: "https://www.uniqlo.com/uk/en/products/E487959-000/00?colorDisplayCode=09"
   },
   {
     name: "Leather Loafers",
     brand: "M&S",
     category: "Shoes",
     price: 56,
-    color: "#282725",
-    url: "https://www.marksandspencer.com/leather-slip-on-flat-loafers/p/clp60715956",
-    direct: true
+    image: "images/products/work-loafers.png",
+    url: "https://www.marksandspencer.com/leather-slip-on-flat-loafers/p/clp60715956"
   }
 ];
 
 const RETAILER_BROWSE = [
   "https://www.uniqlo.com/uk/en/women",
-  "https://www.uniqlo.com/uk/en/women/shirts-and-blouses",
-  "https://www.uniqlo.com/uk/en/women/bottoms/trousers",
-  "https://www.marksandspencer.com/l/women/shoes"
+  "https://www.uniqlo.com/uk/en/women",
+  "https://www.uniqlo.com/uk/en/women",
+  "https://www.marksandspencer.com/l/women"
 ];
 
 function read(key) {
   try {
-    const value = JSON.parse(localStorage.getItem(key) || "[]");
-    return Array.isArray(value) ? value : [];
+    const data = JSON.parse(
+      localStorage.getItem(key) || "[]"
+    );
+
+    return Array.isArray(data) ? data : [];
   } catch {
     return [];
   }
@@ -314,10 +323,17 @@ let toastTimer;
 
 function store(key, data) {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(
+      key,
+      JSON.stringify(data)
+    );
+
     return true;
   } catch {
-    notify("Browser storage is full. Try smaller clothing photos.");
+    notify(
+      "Browser storage is full. Try smaller photos."
+    );
+
     return false;
   }
 }
@@ -345,7 +361,10 @@ function page(name) {
   });
 
   document.querySelectorAll(".nav-link").forEach(link => {
-    link.classList.toggle("active", link.dataset.page === name);
+    link.classList.toggle(
+      "active",
+      link.dataset.page === name
+    );
   });
 
   if (name === "wardrobe") {
@@ -356,7 +375,7 @@ function page(name) {
     drawSaved();
   }
 
-  if (name === "shop" && !$("shopResults").innerHTML.trim()) {
+  if (name === "shop") {
     generateShop();
   }
 
@@ -370,9 +389,16 @@ function textile(item) {
   const color = colours[item.color] || "#bdb2a8";
 
   return `
-    <div class="garment" style="--garment:${color}">
-      <div class="garment-shape ${escapeHTML(item.category)}"></div>
-      <span class="garment-label">${escapeHTML(item.category)}</span>
+    <div
+      class="garment"
+      style="--garment:${color}"
+    >
+      <div
+        class="garment-shape ${escapeHTML(item.category)}"
+      ></div>
+      <span class="garment-label">
+        ${escapeHTML(item.category)}
+      </span>
     </div>
   `;
 }
@@ -394,25 +420,34 @@ function picture(item) {
 }
 
 function drawWardrobe() {
-  const text = $("wardrobeSearch").value.trim().toLowerCase();
+  const search = $("wardrobeSearch")
+    .value
+    .trim()
+    .toLowerCase();
+
   const category = $("categoryFilter").value;
   const season = $("seasonFilter").value;
 
   const filtered = items.filter(item => {
-    const matchesText =
+    const matchesSearch =
       `${item.name} ${item.color} ${item.style}`
         .toLowerCase()
-        .includes(text);
+        .includes(search);
 
     const matchesCategory =
-      category === "all" || item.category === category;
+      category === "all" ||
+      item.category === category;
 
     const matchesSeason =
       season === "all" ||
       item.season === season ||
       item.season === "all-season";
 
-    return matchesText && matchesCategory && matchesSeason;
+    return (
+      matchesSearch &&
+      matchesCategory &&
+      matchesSeason
+    );
   });
 
   $("itemCount").textContent = items.length;
@@ -426,6 +461,7 @@ function drawWardrobe() {
 
       <div class="wardrobe-info">
         <h3>${escapeHTML(item.name)}</h3>
+
         <p>
           ${escapeHTML(item.color)} ·
           ${escapeHTML(item.category)} ·
@@ -448,23 +484,41 @@ function drawWardrobe() {
   if (items.length && !filtered.length) {
     $("wardrobeGrid").innerHTML = `
       <div class="empty-state">
-        <h3>No matching clothes</h3>
-        <p>Try another search or filter.</p>
+        <h3>No matching clothing</h3>
+        <p>Try changing the search or filters.</p>
       </div>
     `;
   }
 }
 
 function detectDetails(text) {
-  const value = text.toLowerCase().replace(/[_-]/g, " ");
-  const matches = regex => regex.test(value);
+  const value = text
+    .toLowerCase()
+    .replace(/[_-]/g, " ");
+
+  const match = regex => regex.test(value);
 
   const categories = [
-    ["outerwear", /\b(blazer|coat|jacket|trench|puffer|parka)\b|西装|外套|大衣|羽绒服|夹克/],
-    ["dress", /\b(dress|gown|sundress)\b|连衣裙/],
-    ["shoes", /\b(shoes?|sneakers?|trainers?|heels?|loafers?|boots?|sandals?)\b|鞋|靴/],
-    ["bottom", /\b(trousers?|pants?|jeans?|denim|skirts?|shorts?)\b|裤|半身裙|牛仔/],
-    ["top", /\b(shirt|blouse|tee|tshirt|sweater|knit|cardigan|hoodie|top|jumper|vest)\b|衬衫|毛衣|上衣|针织|卫衣|背心|短袖/]
+    [
+      "outerwear",
+      /\b(blazer|coat|jacket|trench|puffer|parka)\b|西装|外套|大衣|羽绒服|夹克/
+    ],
+    [
+      "dress",
+      /\b(dress|gown|sundress)\b|连衣裙/
+    ],
+    [
+      "shoes",
+      /\b(shoes?|sneakers?|trainers?|heels?|loafers?|boots?|sandals?)\b|鞋|靴/
+    ],
+    [
+      "bottom",
+      /\b(trousers?|pants?|jeans?|denim|skirts?|shorts?)\b|裤|半身裙|牛仔/
+    ],
+    [
+      "top",
+      /\b(shirt|blouse|tee|tshirt|sweater|knit|cardigan|hoodie|top|jumper|vest)\b|衬衫|毛衣|上衣|针织|卫衣|背心|短袖/
+    ]
   ];
 
   const colorRules = [
@@ -482,28 +536,45 @@ function detectDetails(text) {
     ["yellow", /\b(yellow|gold)\b|黄/]
   ];
 
-  const category = categories.find(rule => matches(rule[1]))?.[0] || null;
-  const color = colorRules.find(rule => matches(rule[1]))?.[0] || null;
+  const category =
+    categories.find(rule => match(rule[1]))?.[0] || null;
+
+  const color =
+    colorRules.find(rule => match(rule[1]))?.[0] || null;
 
   let season = "all-season";
 
-  if (matches(/\b(winter|wool|cashmere|puffer|down)\b|冬|羊毛|羊绒|羽绒/)) {
+  if (
+    match(/\b(winter|wool|cashmere|puffer|down)\b|冬|羊毛|羊绒|羽绒/)
+  ) {
     season = "winter";
-  } else if (matches(/\b(summer|linen|shorts)\b|夏|亚麻|短裤/)) {
+  } else if (
+    match(/\b(summer|linen|shorts)\b|夏|亚麻|短裤/)
+  ) {
     season = "summer";
-  } else if (matches(/\b(autumn|fall|trench)\b|秋|风衣/)) {
+  } else if (
+    match(/\b(autumn|fall|trench)\b|秋|风衣/)
+  ) {
     season = "autumn";
-  } else if (matches(/\bspring\b|春/)) {
+  } else if (
+    match(/\bspring\b|春/)
+  ) {
     season = "spring";
   }
 
   let style = "minimal";
 
-  if (matches(/\b(blazer|tailored|loafer|shirt|trench|formal)\b|西装|正装|衬衫/)) {
+  if (
+    match(/\b(blazer|tailored|loafer|shirt|trench|formal)\b|西装|正装|衬衫/)
+  ) {
     style = "classic";
-  } else if (matches(/\b(hoodie|denim|jean|sneaker|street)\b|卫衣|牛仔|运动鞋/)) {
+  } else if (
+    match(/\b(hoodie|denim|jean|sneaker|street)\b|卫衣|牛仔|运动鞋/)
+  ) {
     style = "streetwear";
-  } else if (matches(/\b(dress|silk|satin|blouse|floral)\b|丝绸|缎面|碎花/)) {
+  } else if (
+    match(/\b(dress|silk|satin|blouse|floral)\b|丝绸|缎面|碎花/)
+  ) {
     style = "romantic";
   }
 
@@ -515,21 +586,31 @@ function detectDetails(text) {
     shoes: 2
   }[category] || 3;
 
-  if (matches(/\b(wool|cashmere|puffer|down)\b|羊毛|羊绒|羽绒/)) {
+  if (
+    match(/\b(wool|cashmere|puffer|down)\b|羊毛|羊绒|羽绒/)
+  ) {
     warmth = 5;
   }
 
-  if (matches(/\b(linen|silk|shorts)\b|亚麻|真丝|短袖/)) {
+  if (
+    match(/\b(linen|silk|shorts)\b|亚麻|真丝|短袖/)
+  ) {
     warmth = 1;
   }
 
   let formality = 3;
 
-  if (matches(/\b(blazer|formal|evening|heels|suit)\b|西装|礼服|高跟鞋/)) {
+  if (
+    match(/\b(blazer|formal|evening|heels|suit)\b|西装|礼服|高跟鞋/)
+  ) {
     formality = 5;
-  } else if (matches(/\b(shirt|trench|loafer|tailored)\b|衬衫|风衣|乐福鞋/)) {
+  } else if (
+    match(/\b(shirt|trench|loafer|tailored)\b|衬衫|风衣|乐福鞋/)
+  ) {
     formality = 4;
-  } else if (matches(/\b(tee|hoodie|sneaker|jeans|shorts)\b|短袖|卫衣|运动鞋|牛仔/)) {
+  } else if (
+    match(/\b(tee|hoodie|sneaker|jeans|shorts)\b|短袖|卫衣|运动鞋|牛仔/)
+  ) {
     formality = 2;
   }
 
@@ -548,11 +629,13 @@ function applyDetection() {
     return;
   }
 
-  const text = `${$("itemName").value.trim()} ${sourceFilename}`;
+  const text =
+    `${$("itemName").value.trim()} ${sourceFilename}`;
 
   if (!text.trim()) {
     $("autoDetectionText").textContent =
       "Enter a clothing name to suggest its details.";
+
     return;
   }
 
@@ -568,6 +651,7 @@ function applyDetection() {
   if (!data.category || !data.color) {
     $("autoDetectionText").textContent =
       "Some information is uncertain. Please review Advanced Settings.";
+
     return;
   }
 
@@ -579,7 +663,8 @@ function modal(item = null) {
   $("itemForm").reset();
   $("advancedDetails").open = false;
   $("editingItemId").value = item?.id || "";
-  $("modalTitle").textContent = item ? "Edit Clothing" : "Add Clothing";
+  $("modalTitle").textContent =
+    item ? "Edit Clothing" : "Add Clothing";
 
   editing = Boolean(item);
   sourceFilename = "";
@@ -610,6 +695,7 @@ function modal(item = null) {
   $("imagePreview").src = photo;
   $("imagePreview").hidden = !photo;
   $("itemModal").hidden = false;
+  $("saveItemBtn").disabled = false;
 
   document.body.style.overflow = "hidden";
 }
@@ -626,13 +712,25 @@ function closeModal() {
 
 function makePhoto(file) {
   return new Promise((resolve, reject) => {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      reject(Error("Please select a JPG, PNG or WebP photo."));
+    if (
+      ![
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ].includes(file.type)
+    ) {
+      reject(
+        Error("Choose a JPG, PNG or WebP photo.")
+      );
+
       return;
     }
 
     if (file.size > 12000000) {
-      reject(Error("Please select a photo under 12 MB."));
+      reject(
+        Error("Please choose a photo under 12 MB.")
+      );
+
       return;
     }
 
@@ -668,34 +766,42 @@ function makePhoto(file) {
         canvas.height
       );
 
-      let result = canvas.toDataURL("image/jpeg", 0.7);
+      let result = canvas.toDataURL(
+        "image/jpeg",
+        0.7
+      );
 
       if (result.length > 350000) {
-        const smaller = document.createElement("canvas");
+        const small = document.createElement("canvas");
 
-        smaller.width = Math.max(
+        small.width = Math.max(
           1,
           Math.round(canvas.width * 0.65)
         );
 
-        smaller.height = Math.max(
+        small.height = Math.max(
           1,
           Math.round(canvas.height * 0.65)
         );
 
-        smaller.getContext("2d").drawImage(
+        small.getContext("2d").drawImage(
           canvas,
           0,
           0,
-          smaller.width,
-          smaller.height
+          small.width,
+          small.height
         );
 
-        result = smaller.toDataURL("image/jpeg", 0.55);
+        result = small.toDataURL(
+          "image/jpeg",
+          0.55
+        );
       }
 
       if (result.length > 350000) {
-        reject(Error("The photo remains too large after compression."));
+        reject(
+          Error("Photo is too large after compression.")
+        );
       } else {
         resolve(result);
       }
@@ -703,7 +809,10 @@ function makePhoto(file) {
 
     image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(Error("Unable to open the image."));
+
+      reject(
+        Error("The image could not be opened.")
+      );
     };
 
     image.src = url;
@@ -737,7 +846,9 @@ function saveItem(event) {
   };
 
   const before = items.slice();
-  const index = items.findIndex(existing => existing.id === id);
+  const index = items.findIndex(
+    existing => existing.id === id
+  );
 
   if (index >= 0) {
     items[index] = item;
@@ -756,55 +867,65 @@ function saveItem(event) {
   $("outfitResults").innerHTML = `
     <div class="empty-state inside">
       <h3>Wardrobe updated.</h3>
-      <p>Generate new outfits to reflect your latest clothing.</p>
+      <p>Generate new outfits to see your changes.</p>
     </div>
   `;
 
-  $("resultsCount").textContent = "Ready to discover";
+  $("resultsCount").textContent =
+    "Ready to discover";
 
   page("wardrobe");
 
-  notify(index >= 0 ? "Clothing updated." : "Clothing added.");
+  notify(
+    index >= 0
+      ? "Clothing updated."
+      : "Clothing added."
+  );
 }
 
 function removeItem(id) {
-  const item = items.find(existing => existing.id === id);
+  const item = items.find(
+    existing => existing.id === id
+  );
 
-  if (!item || !confirm(`Remove ${item.name}?`)) {
+  if (
+    !item ||
+    !confirm(`Remove ${item.name}?`)
+  ) {
     return;
   }
 
-  const previous = items.slice();
+  const before = items.slice();
 
-  items = items.filter(existing => existing.id !== id);
+  items = items.filter(
+    existing => existing.id !== id
+  );
 
   if (!store(KEY, items)) {
-    items = previous;
+    items = before;
     return;
   }
 
-  const previousSaved = saved.slice();
-
   saved = saved.filter(look =>
+    Array.isArray(look.itemIds) &&
     look.itemIds.every(itemId =>
       items.some(existing => existing.id === itemId)
     )
   );
 
-  if (!store(SAVED_KEY, saved)) {
-    saved = previousSaved;
-    notify("Clothing removed, but saved looks could not be updated.");
-  }
+  store(SAVED_KEY, saved);
 
   results = [];
+
   $("outfitResults").innerHTML = `
     <div class="empty-state inside">
-      <h3>Your wardrobe changed.</h3>
-      <p>Generate new recommendations to refresh your outfits.</p>
+      <h3>Wardrobe updated.</h3>
+      <p>Generate new looks to refresh your suggestions.</p>
     </div>
   `;
 
-  $("resultsCount").textContent = "Ready to discover";
+  $("resultsCount").textContent =
+    "Ready to discover";
 
   drawWardrobe();
   drawSaved();
@@ -813,17 +934,21 @@ function removeItem(id) {
 }
 
 function addDemo() {
-  const existing = new Set(items.map(item => item.id));
+  const existing = new Set(
+    items.map(item => item.id)
+  );
 
-  const additions = DEMO.filter(item => !existing.has(item.id));
+  const additions = DEMO.filter(
+    item => !existing.has(item.id)
+  );
 
   if (additions.length) {
-    const previous = items.slice();
+    const before = items.slice();
 
     items = [...items, ...additions];
 
     if (!store(KEY, items)) {
-      items = previous;
+      items = before;
       return;
     }
   }
@@ -842,19 +967,31 @@ function harmony(a, b) {
     return 92;
   }
 
-  if (neutral.has(a.color) && neutral.has(b.color)) {
+  if (
+    neutral.has(a.color) &&
+    neutral.has(b.color)
+  ) {
     return 95;
   }
 
-  if (neutral.has(a.color) || neutral.has(b.color)) {
+  if (
+    neutral.has(a.color) ||
+    neutral.has(b.color)
+  ) {
     return 84;
   }
 
-  if (warm.has(a.color) && warm.has(b.color)) {
+  if (
+    warm.has(a.color) &&
+    warm.has(b.color)
+  ) {
     return 79;
   }
 
-  if (cool.has(a.color) && cool.has(b.color)) {
+  if (
+    cool.has(a.color) &&
+    cool.has(b.color)
+  ) {
     return 79;
   }
 
@@ -866,6 +1003,7 @@ function targetWarmth(temperature) {
   if (temperature <= 12) return 4;
   if (temperature <= 19) return 3;
   if (temperature <= 26) return 2;
+
   return 1;
 }
 
@@ -874,7 +1012,9 @@ function scoreSet(set, preferences) {
 
   for (let i = 0; i < set.length; i++) {
     for (let j = i + 1; j < set.length; j++) {
-      pairs.push(harmony(set[i], set[j]));
+      pairs.push(
+        harmony(set[i], set[j])
+      );
     }
   }
 
@@ -882,17 +1022,25 @@ function scoreSet(set, preferences) {
     ? pairs.reduce((a, b) => a + b, 0) / pairs.length
     : 75;
 
-  const clothing = set.filter(item => item.category !== "shoes");
+  const clothing = set.filter(
+    item => item.category !== "shoes"
+  );
 
   const warmth =
-    clothing.reduce((sum, item) => sum + item.warmth, 0) /
-    clothing.length +
-    (clothing.some(item => item.category === "outerwear") ? 0.7 : 0);
+    clothing.reduce(
+      (sum, item) => sum + item.warmth,
+      0
+    ) / clothing.length +
+    (clothing.some(
+      item => item.category === "outerwear"
+    ) ? 0.7 : 0);
 
   const weather = Math.max(
     0,
     100 -
-    Math.abs(warmth - targetWarmth(preferences.temperature)) * 24
+    Math.abs(
+      warmth - targetWarmth(preferences.temperature)
+    ) * 24
   );
 
   const formality = {
@@ -907,7 +1055,9 @@ function scoreSet(set, preferences) {
     (sum, item) =>
       sum + Math.max(
         0,
-        100 - Math.abs(item.formality - formality) * 22
+        100 - Math.abs(
+          item.formality - formality
+        ) * 22
       ),
     0
   ) / set.length;
@@ -916,7 +1066,11 @@ function scoreSet(set, preferences) {
     ? 80
     : set.reduce(
         (sum, item) =>
-          sum + (item.style === preferences.style ? 100 : 45),
+          sum + (
+            item.style === preferences.style
+              ? 100
+              : 45
+          ),
         0
       ) / set.length;
 
@@ -927,15 +1081,20 @@ function scoreSet(set, preferences) {
     explore: [0.16, 0.29, 0.26, 0.29]
   };
 
-  const weights = presets[preferences.mode] || presets.balanced;
+  const weights =
+    presets[preferences.mode] || presets.balanced;
 
   const colourWeight = Math.max(
     0.05,
-    weights[0] + (preferences.colourWeight - 50) / 500
+    weights[0] +
+    (preferences.colourWeight - 50) / 500
   );
 
-  const weightTotal =
-    colourWeight + weights[1] + weights[2] + weights[3];
+  const totalWeight =
+    colourWeight +
+    weights[1] +
+    weights[2] +
+    weights[3];
 
   const novelty = preferences.mode === "explore"
     ? Math.max(0, 100 - style) * 0.18
@@ -949,7 +1108,7 @@ function scoreSet(set, preferences) {
         weather * weights[1] +
         occasion * weights[2] +
         style * weights[3]
-      ) / weightTotal + novelty
+      ) / totalWeight + novelty
     )
   );
 
@@ -963,11 +1122,25 @@ function scoreSet(set, preferences) {
 }
 
 function assemble(preferences) {
-  const tops = items.filter(item => item.category === "top");
-  const bottoms = items.filter(item => item.category === "bottom");
-  const dresses = items.filter(item => item.category === "dress");
-  const coats = items.filter(item => item.category === "outerwear");
-  const shoes = items.filter(item => item.category === "shoes");
+  const tops = items.filter(
+    item => item.category === "top"
+  );
+
+  const bottoms = items.filter(
+    item => item.category === "bottom"
+  );
+
+  const dresses = items.filter(
+    item => item.category === "dress"
+  );
+
+  const coats = items.filter(
+    item => item.category === "outerwear"
+  );
+
+  const shoes = items.filter(
+    item => item.category === "shoes"
+  );
 
   const bases = [];
 
@@ -982,21 +1155,30 @@ function assemble(preferences) {
   }
 
   const outerwear =
-    preferences.temperature < 13 && coats.length
+    preferences.temperature < 13 &&
+    coats.length
       ? coats
       : [null, ...coats];
 
-  const footwear = shoes.length ? shoes : [null];
+  const footwear =
+    shoes.length ? shoes : [null];
 
   const options = [];
 
   for (const base of bases) {
     for (const coat of outerwear) {
       for (const shoe of footwear) {
-        const group = [...base, coat, shoe].filter(Boolean);
+        const group = [
+          ...base,
+          coat,
+          shoe
+        ].filter(Boolean);
 
         options.push({
-          id: group.map(item => item.id).sort().join("|"),
+          id: group
+            .map(item => item.id)
+            .sort()
+            .join("|"),
           itemIds: group.map(item => item.id),
           ...scoreSet(group, preferences)
         });
@@ -1014,14 +1196,19 @@ function assemble(preferences) {
   const used = new Set();
 
   for (const option of options) {
-    const newItems = option.itemIds.filter(id => !used.has(id)).length;
+    const unseen = option.itemIds.filter(
+      id => !used.has(id)
+    ).length;
 
     if (
       !chosen.length ||
-      newItems >= Math.min(2, option.itemIds.length)
+      unseen >= Math.min(2, option.itemIds.length)
     ) {
       chosen.push(option);
-      option.itemIds.forEach(id => used.add(id));
+
+      option.itemIds.forEach(
+        id => used.add(id)
+      );
     }
 
     if (chosen.length === 6) {
@@ -1034,7 +1221,11 @@ function assemble(preferences) {
       break;
     }
 
-    if (!chosen.some(existing => existing.id === option.id)) {
+    if (
+      !chosen.some(
+        existing => existing.id === option.id
+      )
+    ) {
       chosen.push(option);
     }
   }
@@ -1043,12 +1234,18 @@ function assemble(preferences) {
 }
 
 function isSaved(id) {
-  return saved.some(look => look.id === id);
+  return saved.some(
+    look => look.id === id
+  );
 }
 
 function outfitHTML(outfit) {
   const clothes = outfit.itemIds
-    .map(id => items.find(item => item.id === id))
+    .map(
+      id => items.find(
+        item => item.id === id
+      )
+    )
     .filter(Boolean);
 
   if (!clothes.length) {
@@ -1080,19 +1277,33 @@ function outfitHTML(outfit) {
         <h3>${escapeHTML(title)}</h3>
 
         <p>
-          ${clothes.map(item => escapeHTML(item.name)).join(" · ")}
+          ${clothes.map(
+            item => escapeHTML(item.name)
+          ).join(" · ")}
         </p>
 
         <details class="score-details">
           <summary>Why this outfit?</summary>
-          <div>Weather suitability: ${outfit.weather}/100</div>
-          <div>Occasion suitability: ${outfit.occasion}/100</div>
-          <div>Colour harmony: ${outfit.colour}/100</div>
-          <div>Style preference: ${outfit.style}/100</div>
+
+          <div>
+            Weather suitability: ${outfit.weather}/100
+          </div>
+
+          <div>
+            Occasion suitability: ${outfit.occasion}/100
+          </div>
+
+          <div>
+            Colour harmony: ${outfit.colour}/100
+          </div>
+
+          <div>
+            Style preference: ${outfit.style}/100
+          </div>
 
           <p>
-            Scores are experimental rather than objective
-            judgements of personal style.
+            These are experimental recommendation scores,
+            not objective fashion judgements.
           </p>
         </details>
 
@@ -1105,7 +1316,10 @@ function outfitHTML(outfit) {
             <span class="heart-icon">
               ${selected ? "♥" : "♡"}
             </span>
-            ${selected ? "Saved — Click to Remove" : "Save This Look"}
+
+            ${selected
+              ? "Saved — Click to Remove"
+              : "Save This Look"}
           </button>
         </div>
       </div>
@@ -1119,10 +1333,12 @@ function renderResults() {
     : `
       <div class="empty-state inside">
         <h3>Let's build your wardrobe.</h3>
+
         <p>
           Add a dress, or a top and bottom,
           to receive recommendations.
         </p>
+
         <button class="btn dark" data-page="wardrobe">
           Open Wardrobe
         </button>
@@ -1145,7 +1361,10 @@ function generate() {
     preferences.temperature < -20 ||
     preferences.temperature > 50
   ) {
-    notify("Enter a temperature between -20 and 50°C.");
+    notify(
+      "Enter a temperature between -20 and 50°C."
+    );
+
     return;
   }
 
@@ -1181,7 +1400,9 @@ function toggleSaved(id) {
   const selected = isSaved(id);
 
   if (selected) {
-    saved = saved.filter(look => look.id !== id);
+    saved = saved.filter(
+      look => look.id !== id
+    );
   } else {
     saved.push({ ...outfit });
   }
@@ -1217,52 +1438,71 @@ function drawSaved() {
 
   updateSavedCount();
 
-  $("savedEmpty").hidden = valid.length > 0;
+  $("savedEmpty").hidden =
+    valid.length > 0;
 
   $("savedLooksGrid").innerHTML =
     valid.map(outfitHTML).join("");
 }
 
-function money(amount) {
-  return `£${Number(amount).toFixed(2)}`;
+function money(value) {
+  return `£${Number(value).toFixed(2)}`;
 }
 
 function shopSelections() {
   return {
-    occasion:
-      document.querySelector('input[name="shopOccasion"]:checked').value,
-    budget:
-      document.querySelector('input[name="shopBudget"]:checked').value,
-    style:
-      document.querySelector('input[name="shopStyle"]:checked').value
+    occasion: document.querySelector(
+      'input[name="shopOccasion"]:checked'
+    ).value,
+    budget: document.querySelector(
+      'input[name="shopBudget"]:checked'
+    ).value,
+    style: document.querySelector(
+      'input[name="shopStyle"]:checked'
+    ).value
   };
 }
 
 function createShoppingLook(selection) {
-  const occasion = SHOP_OCCASIONS[selection.occasion];
-  const style = SHOP_STYLES[selection.style];
-  const budget = SHOP_BUDGETS[selection.budget];
+  const occasion =
+    SHOP_OCCASIONS[selection.occasion];
 
-  const verified =
+  const style =
+    SHOP_STYLES[selection.style];
+
+  const budget =
+    SHOP_BUDGETS[selection.budget];
+
+  const featured =
     selection.occasion === "work" &&
     selection.style === "minimal" &&
     selection.budget === "100to250";
 
   let products;
 
-  if (verified) {
-    products = VERIFIED_WORK_EDIT.map(product => ({ ...product }));
+  if (featured) {
+    products = WORK_PRODUCTS.map(product => ({
+      ...product,
+      direct: true
+    }));
   } else {
-    products = SHOP_TEMPLATES[selection.occasion][selection.style]
-      .map((name, index) => ({
-        name,
-        brand: "StyleLab styling suggestion",
-        category: ["Layer", "Top", "Bottom", "Shoes"][index],
-        price: budget.prices[index],
-        color: style.palette[index],
-        url: RETAILER_BROWSE[index],
-        direct: false
-      }));
+    const names =
+      SHOP_TEMPLATES[selection.occasion][selection.style];
+
+    products = names.map((name, index) => ({
+      name,
+      brand: "StyleLab Styling Suggestion",
+      category: [
+        "Outerwear",
+        "Top",
+        "Bottom",
+        "Shoes"
+      ][index],
+      price: budget.prices[index],
+      image: "",
+      url: RETAILER_BROWSE[index],
+      direct: false
+    }));
   }
 
   const total = products.reduce(
@@ -1276,39 +1516,101 @@ function createShoppingLook(selection) {
     budget,
     products,
     total,
-    verified,
+    featured,
     title: `${style.title} — ${occasion.name}`,
     explanation:
       `${style.explanation} ${occasion.description}`
   };
 }
 
-function shoppingProductHTML(product) {
+function shoppingPhotosHTML(products) {
+  return `
+    <div class="shop-photo-grid">
+      ${products.map(product => `
+        <article class="shop-photo-card">
+          <div class="shop-photo-frame">
+            <img
+              src="${escapeHTML(product.image)}"
+              alt="${escapeHTML(product.name)} styling illustration"
+              loading="lazy"
+            >
+          </div>
+
+          <div class="shop-photo-caption">
+            <span>
+              ${escapeHTML(product.category)}
+            </span>
+
+            <strong>
+              ${escapeHTML(product.name)}
+            </strong>
+
+            <small>
+              ${escapeHTML(product.brand)}
+            </small>
+          </div>
+        </article>
+      `).join("")}
+    </div>
+  `;
+}
+
+function shoppingInspirationHTML(products) {
+  return `
+    <div class="shop-inspiration-list">
+      ${products.map((product, index) => `
+        <div class="shop-inspiration-piece">
+          <span>
+            0${index + 1} / ${escapeHTML(product.category)}
+          </span>
+
+          <strong>
+            ${escapeHTML(product.name)}
+          </strong>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function shoppingProductHTML(product, featured) {
   const linkLabel = product.direct
     ? "View Product ↗"
     : "Browse Retailer ↗";
 
-  const productType = product.direct
-    ? "Specific retailer product"
-    : "Illustrative item · browse similar products";
+  const type = featured
+    ? "Specific product example"
+    : "Illustrative shopping allocation";
 
   return `
     <div class="shop-product">
       <div>
-        <h4>${escapeHTML(product.name)}</h4>
-        <p>${escapeHTML(product.brand)}</p>
-        <p>${escapeHTML(product.category)}</p>
-        <p>${escapeHTML(productType)}</p>
+        <h4>
+          ${escapeHTML(product.name)}
+        </h4>
+
+        <p>
+          ${escapeHTML(product.brand)}
+        </p>
+
+        <p>
+          ${escapeHTML(product.category)}
+        </p>
+
+        <p>
+          ${type}
+        </p>
       </div>
 
       <div class="shop-product-side">
-        <strong>${money(product.price)}</strong>
+        <strong>
+          ${money(product.price)}
+        </strong>
 
         <a
           href="${escapeHTML(product.url)}"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="${escapeHTML(linkLabel + " " + product.name)}"
         >
           ${linkLabel}
         </a>
@@ -1318,20 +1620,30 @@ function shoppingProductHTML(product) {
 }
 
 function shoppingLookHTML(look) {
-  const disclosure = look.verified
+  const disclosure = look.featured
     ? `
-      Specific product pages were checked when this example
-      was prepared. Prices are reference figures, not live
-      checkout quotes. The jacket price is not confirmed as
-      the current selling price. Check colours, sizes, stock
-      and checkout totals with each retailer.
+      Styling images are illustrative; actual products may differ.
+      These links lead to specific retailer product pages.
+      Prices shown are reference figures, not live checkout prices.
+      The jacket's current selling price has not been confirmed.
+      Please check item details, colour, size, availability
+      and final prices on the retailer's website.
     `
     : `
-      This is a generated styling plan, not a list of individually
-      verified products. Amounts are illustrative spending
-      allocations within the selected budget. Browse Retailer
-      links open shops where similar items may be available.
+      This is an illustrative styling plan rather than a verified
+      collection of purchasable products. The prices represent
+      suggested spending allocations, not actual retailer prices.
+      Browse Retailer links open shopping websites where you may
+      search for similar clothing.
     `;
+
+  const headingType = look.featured
+    ? "FEATURED PRODUCT EDIT"
+    : "PERSONALISED STYLE INSPIRATION";
+
+  const visual = look.featured
+    ? shoppingPhotosHTML(look.products)
+    : shoppingInspirationHTML(look.products);
 
   return `
     <article class="shop-look">
@@ -1342,39 +1654,43 @@ function shoppingLookHTML(look) {
           ${escapeHTML(look.budget.name)}
         </p>
 
-        <h3>${escapeHTML(look.title)}</h3>
+        <span class="shop-badge">
+          ${headingType}
+        </span>
 
-        <p>${escapeHTML(look.explanation)}</p>
+        <h3>
+          ${escapeHTML(look.title)}
+        </h3>
+
+        <p>
+          ${escapeHTML(look.explanation)}
+        </p>
       </div>
 
-      <div class="shop-visual">
-        ${look.products.map(product => `
-          <div class="shop-visual-piece">
-            <div
-              class="shop-visual-swatch"
-              style="--piece-color:${product.color}"
-            ></div>
-
-            <span>${escapeHTML(product.name)}</span>
-          </div>
-        `).join("")}
-      </div>
+      ${visual}
 
       <div class="shop-total">
         <div>
           <span>
-            ${look.verified ? "Reference outfit total" : "Planned outfit budget"}
+            ${look.featured
+              ? "Reference Outfit Total"
+              : "Planned Outfit Budget"}
           </span>
+
           <p class="fine-print">
             ${escapeHTML(look.budget.name)}
           </p>
         </div>
 
-        <strong>${money(look.total)}</strong>
+        <strong>
+          ${money(look.total)}
+        </strong>
       </div>
 
       <div class="shop-product-list">
-        ${look.products.map(shoppingProductHTML).join("")}
+        ${look.products.map(product =>
+          shoppingProductHTML(product, look.featured)
+        ).join("")}
       </div>
 
       <p class="shop-reason">
@@ -1392,10 +1708,9 @@ function generateShop() {
   const selection = shopSelections();
   const look = createShoppingLook(selection);
 
-  $("shopResultType").textContent =
-    look.verified
-      ? "Specific product example"
-      : "Illustrative styling plan";
+  $("shopResultType").textContent = look.featured
+    ? "Featured product selection"
+    : "Illustrative styling plan";
 
   $("shopResults").innerHTML =
     shoppingLookHTML(look);
@@ -1409,7 +1724,9 @@ document.addEventListener("click", event => {
     return;
   }
 
-  if (event.target.closest('[data-action="add"]')) {
+  if (
+    event.target.closest('[data-action="add"]')
+  ) {
     modal();
     return;
   }
@@ -1435,111 +1752,168 @@ document.addEventListener("click", event => {
     return;
   }
 
-  const saveButton = event.target.closest("[data-toggle-save]");
+  const saveButton = event.target.closest(
+    "[data-toggle-save]"
+  );
 
   if (saveButton) {
-    toggleSaved(saveButton.dataset.toggleSave);
+    toggleSaved(
+      saveButton.dataset.toggleSave
+    );
   }
 });
 
-$("itemName").addEventListener("input", applyDetection);
+$("itemName").addEventListener(
+  "input",
+  applyDetection
+);
 
-$("itemImage").addEventListener("change", async event => {
-  const file = event.target.files[0];
+$("itemImage").addEventListener(
+  "change",
+  async event => {
+    const file = event.target.files[0];
 
-  if (!file) {
-    return;
-  }
-
-  const request = ++imageRequest;
-
-  sourceFilename = file.name.replace(/\.[^.]+$/, "");
-
-  if (!editing && !$("itemName").value.trim()) {
-    const suggestedName = sourceFilename
-      .replace(/[_-]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (
-      /[a-zA-Z\u4e00-\u9fff]/.test(suggestedName) &&
-      !/^(img|image|photo|dsc|screenshot|截屏)\s*\d*$/i.test(suggestedName)
-    ) {
-      $("itemName").value = suggestedName;
-    }
-  }
-
-  applyDetection();
-  $("saveItemBtn").disabled = true;
-
-  try {
-    const processed = await makePhoto(file);
-
-    if (request !== imageRequest) {
+    if (!file) {
       return;
     }
 
-    photo = processed;
+    const request = ++imageRequest;
 
-    $("imagePreview").src = photo;
-    $("imagePreview").hidden = false;
+    sourceFilename = file.name.replace(
+      /\.[^.]+$/,
+      ""
+    );
 
-    notify("Photo ready.");
-  } catch (error) {
-    if (request === imageRequest) {
-      notify(error.message);
-      sourceFilename = "";
+    if (
+      !editing &&
+      !$("itemName").value.trim()
+    ) {
+      const suggested = sourceFilename
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (
+        /[a-zA-Z\u4e00-\u9fff]/.test(suggested) &&
+        !/^(img|image|photo|dsc|screenshot|截屏)\s*\d*$/i.test(suggested)
+      ) {
+        $("itemName").value = suggested;
+      }
     }
-  } finally {
-    if (request === imageRequest) {
-      $("saveItemBtn").disabled = false;
+
+    applyDetection();
+
+    $("saveItemBtn").disabled = true;
+
+    try {
+      const processed = await makePhoto(file);
+
+      if (request !== imageRequest) {
+        return;
+      }
+
+      photo = processed;
+      $("imagePreview").src = photo;
+      $("imagePreview").hidden = false;
+
+      notify("Photo ready.");
+    } catch (error) {
+      if (request === imageRequest) {
+        notify(error.message);
+        sourceFilename = "";
+      }
+    } finally {
+      if (request === imageRequest) {
+        $("saveItemBtn").disabled = false;
+      }
     }
   }
-});
+);
 
-$("itemForm").addEventListener("submit", saveItem);
+$("itemForm").addEventListener(
+  "submit",
+  saveItem
+);
 
-$("closeModalBtn").addEventListener("click", closeModal);
-$("cancelModalBtn").addEventListener("click", closeModal);
+$("closeModalBtn").addEventListener(
+  "click",
+  closeModal
+);
 
-$("itemModal").addEventListener("click", event => {
-  if (event.target === $("itemModal")) {
-    closeModal();
+$("cancelModalBtn").addEventListener(
+  "click",
+  closeModal
+);
+
+$("itemModal").addEventListener(
+  "click",
+  event => {
+    if (event.target === $("itemModal")) {
+      closeModal();
+    }
   }
-});
+);
 
-document.addEventListener("keydown", event => {
-  if (
-    event.key === "Escape" &&
-    !$("itemModal").hidden
-  ) {
-    closeModal();
+document.addEventListener(
+  "keydown",
+  event => {
+    if (
+      event.key === "Escape" &&
+      !$("itemModal").hidden
+    ) {
+      closeModal();
+    }
   }
-});
+);
 
-$("loadDemoBtn").addEventListener("click", addDemo);
-$("wardrobeDemoBtn").addEventListener("click", addDemo);
+$("loadDemoBtn").addEventListener(
+  "click",
+  addDemo
+);
 
-["wardrobeSearch", "categoryFilter", "seasonFilter"].forEach(id => {
+$("wardrobeDemoBtn").addEventListener(
+  "click",
+  addDemo
+);
+
+[
+  "wardrobeSearch",
+  "categoryFilter",
+  "seasonFilter"
+].forEach(id => {
   $(id).addEventListener(
-    id === "wardrobeSearch" ? "input" : "change",
+    id === "wardrobeSearch"
+      ? "input"
+      : "change",
     drawWardrobe
   );
 });
 
-$("colourWeight").addEventListener("input", event => {
-  $("colourWeightValue").textContent =
-    `${event.target.value}%`;
-});
+$("colourWeight").addEventListener(
+  "input",
+  event => {
+    $("colourWeightValue").textContent =
+      `${event.target.value}%`;
+  }
+);
 
-$("generateBtn").addEventListener("click", generate);
+$("generateBtn").addEventListener(
+  "click",
+  generate
+);
 
-$("shopGenerateBtn").addEventListener("click", generateShop);
+$("shopGenerateBtn").addEventListener(
+  "click",
+  generateShop
+);
 
 document.querySelectorAll(
   'input[name="shopOccasion"], input[name="shopBudget"], input[name="shopStyle"]'
 ).forEach(input => {
-  input.addEventListener("change", generateShop);
+  input.addEventListener(
+    "change",
+    generateShop
+  );
 });
 
 drawWardrobe();
