@@ -3730,3 +3730,262 @@ ruby sv020783/y37584 su824522/w95499
 
   generateShop();
 })();
+;(() => {
+  const home = document.getElementById("home")
+  const demo = document.getElementById("loadDemoBtn")
+  const header = document.querySelector(".site-header")
+
+  home.innerHTML = `
+    <div class="cover">
+      <img
+        src="https://images.unsplash.com/photo-1788392932976-686a043d0c55?auto=format&fit=max&w=2200&q=85"
+        alt="Woman in a burgundy leather jacket on a bridge"
+        fetchpriority="high"
+      >
+
+      <div class="intro">
+        <h1>
+          Your wardrobe.<br>
+          <i>Your way.</i>
+        </h1>
+
+        <p>Make more of what you already own.</p>
+
+        <button data-page="wardrobe">
+          Explore My Wardrobe ↗
+        </button>
+      </div>
+
+      <a
+        href="https://unsplash.com/photos/O-TcMh2gHbQ"
+        target="_blank"
+        rel="noopener"
+      >
+        Jahanzeb Ahsan / Unsplash ↗
+      </a>
+    </div>
+
+    <div class="shortcuts">
+      <button data-page="wardrobe">
+        <small>01</small>
+        My Wardrobe
+      </button>
+
+      <button data-page="stylist">
+        <small>02</small>
+        Style Studio
+      </button>
+
+      <button data-page="shop">
+        <small>03</small>
+        Shop the Look
+      </button>
+    </div>
+  `
+
+  home.querySelector(".intro").append(demo)
+
+  const style = document.createElement("style")
+
+  style.textContent = `
+    #home:not([hidden]) {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      min-height: calc(100svh - var(--bar, 80px));
+    }
+
+    #home .cover {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      align-items: center;
+      background: #21191b;
+      color: white;
+    }
+
+    #home .cover img {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 78%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 26%;
+      z-index: -2;
+    }
+
+    #home .cover::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          90deg,
+          #21191b 22%,
+          #21191bbd 34%,
+          transparent 60%
+        ),
+        linear-gradient(
+          0deg,
+          #0006,
+          transparent 22%
+        );
+      z-index: -1;
+    }
+
+    #home .intro {
+      padding: 44px 6vw;
+    }
+
+    #home .intro h1 {
+      font: 400 min(6.8vw, 12svh)/1.04 var(--serif);
+      letter-spacing: -0.05em;
+      color: white;
+      margin: 0;
+    }
+
+    #home .intro p {
+      margin: 22px 0 30px;
+      color: #f5ede6;
+      font-size: 16px;
+    }
+
+    #home .intro button {
+      background: #fffaf3;
+      color: #271f20;
+      border: 0;
+      padding: 16px 21px;
+      font: 600 13px var(--sans);
+      cursor: pointer;
+      transition: background 0.25s ease;
+    }
+
+    #home .intro button:hover {
+      background: #e9dfd4;
+    }
+
+    #home #loadDemoBtn {
+      background: none;
+      color: white;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      min-height: 0;
+    }
+
+    #home .cover a {
+      position: absolute;
+      bottom: 14px;
+      right: 20px;
+      color: white;
+      font-size: 11px;
+    }
+
+    #home .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    #home .shortcuts button {
+      background: #fcfaf7;
+      border: 0;
+      border-right: 1px solid #ddd6ce;
+      padding: 3.3svh 3vw;
+      text-align: left;
+      font: 400 clamp(20px, 2vw, 34px) var(--serif);
+      color: #241f1e;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    #home .shortcuts small {
+      font: 12px Arial;
+      color: #856452;
+      margin-right: 1.5vw;
+    }
+
+    #home .shortcuts button::after {
+      content: "→";
+      float: right;
+    }
+
+    #home .shortcuts button:hover {
+      background: #eee7df;
+    }
+
+    @media (max-width: 760px) {
+      .site-header .navigation {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 3px;
+      }
+
+      .site-header .nav-link {
+        padding: 6px 0;
+        font-size: 11px;
+      }
+
+      #home .cover {
+        align-items: flex-end;
+        min-height: 390px;
+      }
+
+      #home .cover img {
+        width: 100%;
+        object-position: 50% 20%;
+      }
+
+      #home .cover::before {
+        background: linear-gradient(
+          0deg,
+          #160f12f5,
+          #160f12a8 38%,
+          transparent 74%
+        );
+      }
+
+      #home .intro {
+        padding: 0 5vw 44px;
+      }
+
+      #home .intro h1 {
+        font-size: min(11vw, 7svh);
+      }
+
+      #home .intro p {
+        font-size: 13px;
+        margin: 12px 0 18px;
+      }
+
+      #home .intro button {
+        padding: 12px 9px;
+        font-size: 11px;
+      }
+
+      #home .cover a {
+        font-size: 10px;
+      }
+
+      #home .shortcuts {
+        grid-template-columns: 1fr;
+      }
+
+      #home .shortcuts button {
+        padding: 12px 5vw;
+        font-size: 18px;
+        border-top: 1px solid #ddd6ce;
+      }
+
+      #home .shortcuts small {
+        margin-right: 20px;
+      }
+    }
+  `
+
+  document.head.append(style)
+
+  new ResizeObserver(() => {
+    home.style.setProperty(
+      "--bar",
+      header.offsetHeight + "px"
+    )
+  }).observe(header)
+})()
