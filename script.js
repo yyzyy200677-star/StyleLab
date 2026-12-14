@@ -1990,3 +1990,757 @@ drawWardrobe();
 drawSaved();
 generateShop();
 page("home");
+;(() => {
+  const retailers = [
+    {
+      name: "H&M",
+      level: 0,
+      occasions: ["university", "date"],
+      categories: ["Top", "Outerwear"],
+      domain: "www2.hm.com/en_gb",
+      description: "Affordable everyday essentials",
+      price: "£"
+    },
+    {
+      name: "ASOS",
+      level: 0,
+      occasions: ["date", "university"],
+      categories: ["Bottom", "Shoes"],
+      domain: "www.asos.com",
+      description: "Contemporary fashion and variety",
+      price: "£"
+    },
+    {
+      name: "Next",
+      level: 1,
+      occasions: ["university", "work"],
+      categories: ["Top", "Shoes"],
+      domain: "www.next.co.uk",
+      description: "Versatile everyday pieces",
+      price: "££"
+    },
+    {
+      name: "M&S",
+      level: 1,
+      occasions: ["work", "formal"],
+      categories: ["Bottom", "Outerwear"],
+      domain: "www.marksandspencer.com",
+      description: "Classic tailoring and practical comfort",
+      price: "££"
+    },
+    {
+      name: "John Lewis",
+      level: 2,
+      occasions: ["work", "formal"],
+      categories: ["Top", "Shoes"],
+      domain: "www.johnlewis.com",
+      description: "Considered designs across multiple brands",
+      price: "£££"
+    },
+    {
+      name: "Reiss",
+      level: 3,
+      occasions: ["date", "formal"],
+      categories: ["Outerwear", "Bottom"],
+      domain: "www.reiss.com",
+      description: "Refined tailoring and occasionwear",
+      price: "££££"
+    },
+    {
+      name: "COS",
+      level: 2,
+      occasions: ["work", "university"],
+      categories: ["Bottom", "Top"],
+      domain: "www.cos.com/en-gb",
+      description: "Modern silhouettes and minimal design",
+      price: "£££"
+    },
+    {
+      name: "Sandro",
+      level: 3,
+      occasions: ["date", "formal"],
+      categories: ["Top", "Shoes"],
+      domain: "uk.sandro-paris.com",
+      description: "Contemporary Parisian styling",
+      price: "££££"
+    }
+  ];
+
+  const categoryLinks = {
+    "Tailored Jacket": {
+      "M&S": "https://www.marksandspencer.com/l/women/coats-and-jackets/blazers",
+      "Next": "https://www.next.co.uk/shop/womens/clothing/coats-and-jackets/f/style-blazer",
+      "John Lewis": "https://www.johnlewis.com/browse/women/womens-coats-jackets/blazers/_/N-flvZ1z0roxi"
+    },
+    "Rayon Blouse": {
+      "Next": "https://www.next.co.uk/shop/womens/clothing/tops/blouses/f/colour-white",
+      "M&S": "https://www.marksandspencer.com/l/women/tops/shirts-and-blouses/fs5/white",
+      "John Lewis": "https://www.johnlewis.com/browse/women/womens-shirts-tops/white/blouse/_/N-fm4Z1z141c2Z1z0rouy"
+    },
+    "Smart Easy Trousers": {
+      "M&S": "https://www.marksandspencer.com/l/women/trousers/fs5/tailored-fit",
+      "Next": "https://www.next.co.uk/shop/womens/clothing/f/colour-black-pattern-plain-style-tailored",
+      "COS": "https://www.cos.com/en-gb/women/trousers/black"
+    },
+    "Leather Loafers": {
+      "Next": "https://www.next.co.uk/shop/womens/footwear/f/colour-black-material-leather-style-loafer",
+      "M&S": "https://www.marksandspencer.com/l/women/shoes/loafers/fs5/leather",
+      "John Lewis": "https://www.johnlewis.com/browse/women/womens-shoes-boots-trainers/black/loafers/leather/_/N-fk6Z1z141fuZ1z04iqkZ1z0rodq"
+    }
+  };
+
+  const budgetLevels = {
+    under100: 0,
+    "100to250": 1,
+    "250to500": 2,
+    over500: 3
+  };
+
+  function recommendRetailers(product, selection) {
+    const budgetLevel = budgetLevels[selection.budget];
+
+    return retailers
+      .map(retailer => {
+        const budgetDifference = Math.abs(
+          retailer.level - budgetLevel
+        );
+
+        const budgetScore = 10 - budgetDifference * 4;
+
+        const occasionScore =
+          retailer.occasions.includes(selection.occasion)
+            ? 3
+            : 0;
+
+        const categoryScore =
+          retailer.categories.includes(product.category)
+            ? 2
+            : 0;
+
+        return {
+          ...retailer,
+          score: budgetScore + occasionScore + categoryScore,
+          matchesBudget: budgetDifference === 0,
+          matchesOccasion: occasionScore > 0,
+          matchesCategory: categoryScore > 0
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+  }
+
+  function getRetailerDestination(retailer, product) {
+    const directLink =
+      categoryLinks[product.name]?.[retailer.name];
+
+    if (directLink) {
+      return {
+        url: directLink,
+        label: "Browse collection"
+      };
+    }
+
+    const searchTerm = product.search || product.name;
+
+    if (retailer.name === "ASOS") {
+      return {
+        url:
+          "https://www.asos.com/search/?q=" +
+          encodeURIComponent(searchTerm),
+        label: "Search ASOS"
+      };
+    }
+
+    const query =
+      `site:${retailer.domain} ${searchTerm} UK`;
+
+    return {
+      url:
+        "https://www.google.com/search?q=" +
+        encodeURIComponent(query),
+      label: "Search via Google"
+    };
+  }
+
+  function getRecommendationReason(retailer) {
+    const reasons = [];
+
+    if (retailer.matchesBudget) {
+      reasons.push("Budget match");
+    }
+
+    if (retailer.matchesOccasion) {
+      reasons.push("Occasion match");
+    }
+
+    if (retailer.matchesCategory) {
+      reasons.push("Category match");
+    }
+
+    return reasons.length
+      ? reasons.join(" · ")
+      : "Explore another price range";
+  }
+
+  function installRetailerStyles() {
+    if (document.getElementById("retailer-choice-styles")) {
+      return;
+    }
+
+    const style = document.createElement("style");
+
+    style.id = "retailer-choice-styles";
+
+    style.textContent = `
+      .retailer-dialog {
+        position: fixed;
+        inset: 0;
+        width: min(560px, calc(100% - 32px));
+        max-width: 560px;
+        max-height: 88vh;
+        padding: 0;
+        margin: auto;
+        overflow-y: auto;
+        border: 1px solid #e7e1d8;
+        border-radius: 24px;
+        background: #faf8f5;
+        color: #292823;
+        box-shadow: 0 30px 90px rgba(28, 23, 18, 0.18);
+        box-sizing: border-box;
+      }
+
+      .retailer-dialog::backdrop {
+        background: rgba(30, 27, 23, 0.38);
+        backdrop-filter: blur(5px);
+      }
+
+      .retailer-dialog[open] {
+        animation: retailerOpen 0.3s ease;
+      }
+
+      @keyframes retailerOpen {
+        from {
+          opacity: 0;
+          transform: translateY(16px) scale(0.98);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      .retailer-dialog-inner {
+        padding: 36px;
+      }
+
+      .retailer-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .retailer-eyebrow {
+        margin: 0;
+        font-family: inherit;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: #95836d;
+      }
+
+      .retailer-close {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid #ded8cf;
+        border-radius: 50%;
+        background: transparent;
+        color: #34322e;
+        font-size: 22px;
+        font-weight: 300;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .retailer-close:hover {
+        background: #302e2a;
+        border-color: #302e2a;
+        color: white;
+      }
+
+      .retailer-title {
+        margin: 0 0 12px;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 35px;
+        font-weight: 400;
+        line-height: 1.18;
+        letter-spacing: -1px;
+        color: #292823;
+      }
+
+      .retailer-description {
+        margin: 0 0 22px;
+        color: #736c63;
+        font-size: 13px;
+        line-height: 1.75;
+      }
+
+      .retailer-selection {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-bottom: 26px;
+      }
+
+      .retailer-selection span {
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 13px;
+        border: 1px solid #e5ded4;
+        border-radius: 30px;
+        background: #f1ede6;
+        color: #655a4e;
+        font-size: 11px;
+        line-height: 1.4;
+      }
+
+      .retailer-options {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .retailer-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px;
+        border: 1px solid #e5dfd6;
+        border-radius: 16px;
+        background: #fff;
+        color: #292823;
+        text-decoration: none;
+        transition:
+          transform 0.25s ease,
+          border-color 0.25s ease,
+          box-shadow 0.25s ease;
+      }
+
+      .retailer-option:hover {
+        transform: translateY(-3px);
+        border-color: #ae9b85;
+        box-shadow: 0 10px 24px rgba(65, 50, 34, 0.07);
+      }
+
+      .retailer-option:focus-visible,
+      .retailer-close:focus-visible {
+        outline: 2px solid #8d765e;
+        outline-offset: 4px;
+      }
+
+      .retailer-option.retailer-best {
+        border-color: #bcaa92;
+        background: #fdfbf7;
+      }
+
+      .retailer-option-content {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .retailer-best-label {
+        display: inline-block;
+        margin-bottom: 8px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #eae1d4;
+        color: #735f46;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 1px;
+      }
+
+      .retailer-brand-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .retailer-brand-name {
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: #292823;
+      }
+
+      .retailer-price-level {
+        color: #9b8b77;
+        font-family: inherit;
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+
+      .retailer-brand-description {
+        display: block;
+        margin-top: 5px;
+        color: #746d64;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .retailer-match {
+        display: block;
+        margin-top: 9px;
+        color: #776349;
+        font-size: 11px;
+        line-height: 1.5;
+      }
+
+      .retailer-destination {
+        display: block;
+        margin-top: 7px;
+        color: #555047;
+        font-size: 11px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .retailer-arrow {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        border-radius: 50%;
+        background: #f1ede7;
+        color: #34312c;
+        font-size: 17px;
+        transition: all 0.2s ease;
+      }
+
+      .retailer-option:hover .retailer-arrow {
+        background: #302e2a;
+        color: white;
+      }
+
+      .retailer-footer {
+        margin: 24px 0 0;
+        padding-top: 18px;
+        border-top: 1px solid #e7e0d7;
+        color: #797168;
+        font-size: 11px;
+        line-height: 1.75;
+      }
+
+      .shop-product .shop-product-side button.shop-alternative-link {
+        cursor: pointer;
+        font-family: inherit;
+        appearance: none;
+      }
+
+      @media (max-width: 600px) {
+        .retailer-dialog-inner {
+          padding: 24px;
+        }
+
+        .retailer-title {
+          font-size: 29px;
+        }
+
+        .retailer-option {
+          padding: 16px;
+          gap: 12px;
+        }
+
+        .retailer-brand-name {
+          font-size: 16px;
+        }
+
+        .retailer-arrow {
+          width: 32px;
+          height: 32px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .retailer-dialog[open] {
+          animation: none;
+        }
+
+        .retailer-option,
+        .retailer-arrow,
+        .retailer-close {
+          transition: none;
+        }
+      }
+    `;
+
+    document.head.appendChild(style);
+  }
+
+  function createRetailerDialog() {
+    const existing = document.getElementById(
+      "retailerChoiceDialog"
+    );
+
+    if (existing) return existing;
+
+    const dialog = document.createElement("dialog");
+
+    dialog.id = "retailerChoiceDialog";
+    dialog.className = "retailer-dialog";
+
+    dialog.setAttribute(
+      "aria-labelledby",
+      "retailerChoiceTitle"
+    );
+
+    document.body.appendChild(dialog);
+
+    dialog.addEventListener("click", event => {
+      if (event.target.closest("[data-retailer-close]")) {
+        dialog.close();
+        return;
+      }
+
+      if (event.target === dialog) {
+        const rect = dialog.getBoundingClientRect();
+
+        const outside =
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom;
+
+        if (outside) {
+          dialog.close();
+        }
+      }
+    });
+
+    dialog.addEventListener("close", () => {
+      document.body.style.overflow =
+        dialog.dataset.previousOverflow || "";
+    });
+
+    return dialog;
+  }
+
+  function retailerCardHTML(retailer, product, index) {
+    const destination = getRetailerDestination(
+      retailer,
+      product
+    );
+
+    const reason = getRecommendationReason(retailer);
+
+    return `
+      <a
+        class="retailer-option ${index === 0 ? "retailer-best" : ""}"
+        href="${escapeHTML(destination.url)}"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Explore ${escapeHTML(product.name)} at ${escapeHTML(retailer.name)}"
+      >
+        <div class="retailer-option-content">
+          ${index === 0
+            ? `
+              <span class="retailer-best-label">
+                TOP MATCH
+              </span>
+            `
+            : ""}
+
+          <div class="retailer-brand-row">
+            <strong class="retailer-brand-name">
+              ${escapeHTML(retailer.name)}
+            </strong>
+
+            <span class="retailer-price-level">
+              ${escapeHTML(retailer.price)}
+            </span>
+          </div>
+
+          <span class="retailer-brand-description">
+            ${escapeHTML(retailer.description)}
+          </span>
+
+          <span class="retailer-match">
+            ${escapeHTML(reason)}
+          </span>
+
+          <span class="retailer-destination">
+            ${escapeHTML(destination.label)}
+          </span>
+        </div>
+
+        <span class="retailer-arrow" aria-hidden="true">
+          ↗
+        </span>
+      </a>
+    `;
+  }
+
+  function openRetailerDialog(product, selection) {
+    const dialog = createRetailerDialog();
+
+    const recommended = recommendRetailers(
+      product,
+      selection
+    );
+
+    const occasion = SHOP_OCCASIONS[selection.occasion];
+    const budget = SHOP_BUDGETS[selection.budget];
+    const style = SHOP_STYLES[selection.style];
+
+    dialog.innerHTML = `
+      <div class="retailer-dialog-inner">
+        <div class="retailer-dialog-header">
+          <p class="retailer-eyebrow">
+            STYLELAB / SHOPPING EDIT
+          </p>
+
+          <button
+            type="button"
+            class="retailer-close"
+            data-retailer-close
+            aria-label="Close retailer recommendations"
+          >
+            ×
+          </button>
+        </div>
+
+        <h2
+          class="retailer-title"
+          id="retailerChoiceTitle"
+        >
+          Find Alternatives
+        </h2>
+
+        <p class="retailer-description">
+          Explore similar pieces for your
+          <strong>${escapeHTML(product.name)}</strong>.
+          These retailers are selected using your outfit budget,
+          occasion and clothing category.
+        </p>
+
+        <div class="retailer-selection">
+          <span>${escapeHTML(occasion.name)}</span>
+          <span>${escapeHTML(style.name)}</span>
+          <span>${escapeHTML(budget.name)}</span>
+          <span>${escapeHTML(product.category)}</span>
+        </div>
+
+        <div class="retailer-options">
+          ${recommended.map((retailer, index) =>
+            retailerCardHTML(retailer, product, index)
+          ).join("")}
+        </div>
+
+        <p class="retailer-footer">
+          Recommendations use StyleLab's estimated retailer
+          price ranges. Individual prices, stock and currency
+          may vary. Check the retailer's website before purchasing.
+        </p>
+      </div>
+    `;
+
+    if (!dialog.open) {
+      dialog.dataset.previousOverflow =
+        document.body.style.overflow;
+
+      dialog.showModal();
+
+      document.body.style.overflow = "hidden";
+    }
+
+    dialog.scrollTop = 0;
+  }
+
+  function upgradeShoppingResults() {
+    const container = $("shopResults");
+
+    if (!container) return;
+
+    const selection = shopSelections();
+    const look = createShoppingLook(selection);
+
+    const rows = container.querySelectorAll(
+      ".shop-product"
+    );
+
+    rows.forEach((row, index) => {
+      const product = look.products[index];
+
+      if (!product) return;
+
+      const oldLink = row.querySelector(
+        "a.shop-alternative-link"
+      );
+
+      if (!oldLink) return;
+
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "shop-alternative-link";
+      button.textContent = "Find Alternatives ↗";
+
+      button.setAttribute("aria-haspopup", "dialog");
+
+      button.setAttribute(
+        "aria-label",
+        `Find alternatives for ${product.name}`
+      );
+
+      button.addEventListener("click", () => {
+        openRetailerDialog(product, selection);
+      });
+
+      oldLink.replaceWith(button);
+    });
+
+    const disclosure = container.querySelector(
+      ".shop-disclosure p"
+    );
+
+    if (disclosure) {
+      disclosure.textContent = look.featured
+        ? "Styling images are illustrative. Reference prices include unavailable items. Stock labels reflect previous manual checks. Find Alternatives recommends retailers using your budget, occasion and clothing category. Prices, sizes, currencies and availability may change."
+        : "This styling plan uses suggested spending allocations. Find Alternatives recommends retailers based on your selected preferences. Some links open retailer-specific Google searches. Actual prices and availability may vary.";
+    }
+  }
+
+  function initialiseRetailerRecommendations() {
+    const container = $("shopResults");
+
+    if (!container) return;
+
+    installRetailerStyles();
+
+    createRetailerDialog();
+
+    upgradeShoppingResults();
+
+    const observer = new MutationObserver(() => {
+      upgradeShoppingResults();
+    });
+
+    observer.observe(container, {
+      childList: true,
+      subtree: false
+    });
+  }
+
+  initialiseRetailerRecommendations();
+})();
