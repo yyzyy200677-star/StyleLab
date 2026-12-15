@@ -113,7 +113,17 @@ let sourceFilename = "";
 let editing = false;
 let imageRequest = 0;
 let toastTimer;
-let secondLook = false;
+let shopIndex = 0,
+  currentLook,
+  shopSaved = read("sl_shopping"),
+  pinned = new Set(),
+  batch = [],
+  detected = null,
+  originalPhoto = "",
+  clearPhoto = "",
+  round = 0;
+const shopKey = "sl_shopping";
+
 let lastSelection = "";
 
 function store(key, data) {
@@ -141,6 +151,7 @@ function notify(message) {
 
 function page(name) {
   if (!$(name)) return;
+  $("guide").close();
 
   document.querySelectorAll(".page").forEach((section) => {
     section.hidden = section.id !== name;
@@ -153,6 +164,7 @@ function page(name) {
   if (name === "wardrobe") drawWardrobe();
   if (name === "saved") drawSaved();
   if (name === "shop") generateShop();
+  else clearTimeout(timer96);
 
   window.scrollTo({
     top: 0,
@@ -214,6 +226,7 @@ function drawWardrobe() {
   add.hidden = !missing;
 
   $("wardrobeEmpty").hidden = items.length > 0;
+  $("noPieces").hidden = !items.length || !!filtered.length;
 
   $("wardrobeGrid").innerHTML = filtered
     .map(
@@ -232,7 +245,7 @@ function drawWardrobe() {
           ${escapeHTML(item.style)}
         </p>
 
-        <div class="card-actions">
+        <button class="styleOne" data-single="${escapeHTML(item.id)}">Style This Item ↗</button><div class="card-actions">
           <button data-edit="${escapeHTML(item.id)}">
             Edit
           </button>
@@ -265,7 +278,7 @@ function detectDetails(text) {
   const categories = [
     [
       "outerwear",
-      /\b(blazer|coat|jacket|trench|puffer|parka|bomber)\b|西装|外套|大衣|羽绒服|夹克/,
+      /\b(blazer|coat|jacket|trench|puffer|parka|bomber|berry)\b|西装|外套|大衣|羽绒服|夹克/,
     ],
     ["dress", /\b(dress|gown|sundress)\b|连衣裙/],
     [
@@ -320,7 +333,7 @@ function detectDetails(text) {
     style = "classic";
   } else if (
     match(
-      /\b(hoodie|denim|jeans?|sneakers?|street|cargo|bomber)\b|卫衣|牛仔|运动鞋/,
+      /\b(hoodie|denim|jeans?|sneakers?|street|cargo|bomber|berry)\b|卫衣|牛仔|运动鞋/,
     )
   ) {
     style = "streetwear";
@@ -374,13 +387,15 @@ function applyDetection() {
 
   const text = `${$("itemName").value.trim()} ${sourceFilename}`;
 
-  if (!text.trim()) {
+  if (!text.trim() && !detected) {
     $("autoDetectionText").textContent =
       "Enter a clothing name to suggest its details.";
     return;
   }
 
   const data = detectDetails(text);
+  data.color ||= detected?.color;
+  data.category ||= detected?.category;
 
   $("itemCategory").value = data.category || "top";
   $("itemColor").value = data.color || "black";
@@ -397,6 +412,11 @@ function applyDetection() {
 
 function modal(item = null) {
   $("itemForm").reset();
+  batch = [];
+  detected = null;
+  originalPhoto = clearPhoto = "";
+  $("batch").textContent = "";
+  $("itemImage").multiple = !item;
   editField.lastChild.value = item
     ? group(item)
     : mode === "all"
@@ -433,7 +453,8 @@ function modal(item = null) {
       "Enter a clothing name to suggest its details.";
   }
 
-  $("imagePreview").src = photo;
+  if (photo) $("imagePreview").src = photo;
+  else $("imagePreview").removeAttribute("src");
   $("imagePreview").hidden = !photo;
   $("itemModal").hidden = false;
   $("saveItemBtn").disabled = false;
@@ -520,6 +541,8 @@ function makePhoto(file) {
 }
 
 function resetResults() {
+  pinned.clear();
+  displayPins();
   results = [];
 
   $("outfitResults").innerHTML = `
@@ -575,8 +598,25 @@ function saveItem(event) {
     return;
   }
 
+  const remaining = batch.slice();
   closeModal();
   resetResults();
+  $("wardrobeSearch").value = "";
+  $("categoryFilter").value = $("seasonFilter").value = "all";
+  if (
+    mode !== "all" &&
+    item.collection !== "unisex" &&
+    item.collection !== mode
+  )
+    change(item.collection);
+  if (remaining.length) {
+    drawWardrobe();
+    modal();
+    editField.lastChild.value = item.collection;
+    batch = remaining;
+    nextPhoto();
+    return;
+  }
   drawSaved();
   page("wardrobe");
 
@@ -691,7 +731,19 @@ function scoreSet(set, preferences) {
 
   const weather = Math.max(
     0,
-    100 - Math.abs(warmth - targetWarmth(preferences.temperature)) * 24,
+    100 -
+      Math.abs(
+        warmth -
+          targetWarmth(
+            preferences.temperature -
+              (preferences.condition === "snow"
+                ? 5
+                : preferences.condition === "rain"
+                  ? 2
+                  : 0),
+          ),
+      ) *
+        24,
   );
 
   const formality =
@@ -760,7 +812,10 @@ function scoreSet(set, preferences) {
 }
 
 function assemble(preferences) {
-  const items = visibleItems();
+  const items = visibleItems().filter((x) => {
+    const locked = windowPins().find((y) => y.category === x.category);
+    return !locked || x.id === locked.id;
+  });
   const tops = items.filter((item) => item.category === "top");
   const bottoms = items.filter((item) => item.category === "bottom");
   const dresses = items.filter((item) => item.category === "dress");
@@ -780,8 +835,16 @@ function assemble(preferences) {
   }
 
   const outerwear =
-    preferences.temperature < 13 && coats.length ? coats : [null, ...coats];
-
+    $("layer").value === "no"
+      ? [null]
+      : $("layer").value === "yes" ||
+          windowPins().some((x) => x.category === "outerwear")
+        ? coats
+        : (preferences.temperature < 13 ||
+              ["rain", "snow"].includes(preferences.condition)) &&
+            coats.length
+          ? coats
+          : [null, ...coats];
   const footwear = shoes.length ? shoes : [null];
 
   const options = [];
@@ -791,7 +854,11 @@ function assemble(preferences) {
       for (const shoe of footwear) {
         const group = [...base, coat, shoe].filter(Boolean);
 
+        if (![...pinned].every((id) => group.some((x) => x.id === id)))
+          continue;
         options.push({
+          prefs: preferences,
+          collection: mode,
           id: group
             .map((item) => item.id)
             .sort()
@@ -803,7 +870,11 @@ function assemble(preferences) {
     }
   }
 
-  options.sort((a, b) => b.total - a.total || a.id.localeCompare(b.id));
+  const previous = new Set(results.map((x) => x.id));
+  const rank = (x) =>
+    x.total - (previous.has(x.id) ? 14 : 0) + (round ? Math.random() * 5 : 0);
+  options.forEach((x) => (x.rank = rank(x)));
+  options.sort((a, b) => b.rank - a.rank);
 
   const chosen = [];
   const used = new Set();
@@ -874,7 +945,7 @@ function outfitHTML(outfit) {
           ${clothes.map((item) => escapeHTML(item.name)).join(" · ")}
         </p>
 
-        <details class="score-details">
+        <p class="reason">${reason(outfit, clothes)}</p><div class="actions96">${clothes.map((x) => `<div><button data-pin="${x.id}" aria-pressed="${pinned.has(x.id)}">${pinned.has(x.id) ? "Unlock" : "Lock"} ${x.category}</button><button data-swap="${x.id}" data-set="${outfit.id}" ${pinned.has(x.id) ? "disabled" : ""}>Replace ↻</button></div>`).join("")}</div><details class="score-details">
           <summary>Why this outfit?</summary>
 
           <div>Weather suitability: ${outfit.weather}/100</div>
@@ -910,11 +981,10 @@ function renderResults() {
     ? results.map(outfitHTML).join("")
     : `
       <div class="empty-state inside">
-        <h3>Let's build your wardrobe.</h3>
+        <h3>No matching outfit yet.</h3>
 
         <p>
-          Add a dress, or a top and bottom,
-          to receive recommendations.
+          Try releasing a lock or adjusting outerwear. You need a dress or a top and bottom.
         </p>
 
         <button class="btn dark" data-page="wardrobe">
@@ -927,6 +997,7 @@ function renderResults() {
 function generate() {
   const preferences = {
     temperature: Number($("temperatureInput").value),
+    condition: $("weather").value,
     occasion: $("occasionInput").value,
     style: $("styleInput").value,
     mode: $("recommendationMode").value,
@@ -943,11 +1014,16 @@ function generate() {
     return;
   }
 
+  round++;
   results = assemble(preferences);
 
   $("resultsCount").textContent = `${results.length} suggested looks`;
 
   renderResults();
+  if (matchMedia("(max-width:800px)").matches)
+    requestAnimationFrame(() =>
+      q(".studio-main").scrollIntoView({ block: "start" }),
+    );
 
   notify(
     results.length ? "Your outfits are ready." : "More clothing is needed.",
@@ -955,7 +1031,10 @@ function generate() {
 }
 
 function updateSavedCount() {
-  $("savedCount").textContent = saved.length ? `(${saved.length})` : "";
+  $("savedCount").textContent =
+    saved.length + shopSaved.length
+      ? `(${saved.length + shopSaved.length})`
+      : "";
 }
 
 function toggleSaved(id) {
@@ -1000,9 +1079,10 @@ function drawSaved() {
 
   updateSavedCount();
 
-  $("savedEmpty").hidden = valid.length > 0;
+  $("savedEmpty").hidden = valid.length + shopSaved.length > 0;
 
   $("savedLooksGrid").innerHTML = valid.map(outfitHTML).join("");
+  filterSaved();
 }
 
 const SHOP_OCCASIONS = {
@@ -1353,6 +1433,7 @@ function generateShop() {
 
   $("shopResults").innerHTML = shoppingLookHTML(look);
   displayStudioModel(look.file, look.frame);
+  requestStock();
 }
 
 function createRetailerDialog() {
@@ -1437,7 +1518,8 @@ document.addEventListener("click", (event) => {
   const nextLook = event.target.closest("[data-next-look]");
 
   if (nextLook) {
-    secondLook = !secondLook;
+    shopIndex++;
+    focusLook = "";
 
     generateShop();
 
@@ -1449,56 +1531,6 @@ document.addEventListener("click", (event) => {
   }
 });
 $("itemName").addEventListener("input", applyDetection);
-
-$("itemImage").addEventListener("change", async (event) => {
-  const file = event.target.files[0];
-
-  if (!file) return;
-
-  const request = ++imageRequest;
-
-  sourceFilename = file.name.replace(/\.[^.]+$/, "");
-
-  if (!editing && !$("itemName").value.trim()) {
-    const suggested = sourceFilename
-      .replace(/[_-]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    if (
-      /[a-zA-Z\u4e00-\u9fff]/.test(suggested) &&
-      !/^(img|image|photo|dsc|screenshot|截屏)\s*\d*$/i.test(suggested)
-    ) {
-      $("itemName").value = suggested;
-    }
-  }
-
-  applyDetection();
-
-  $("saveItemBtn").disabled = true;
-
-  try {
-    const processed = await makePhoto(file);
-
-    if (request !== imageRequest) return;
-
-    photo = processed;
-
-    $("imagePreview").src = photo;
-    $("imagePreview").hidden = false;
-
-    notify("Photo ready.");
-  } catch (error) {
-    if (request === imageRequest) {
-      notify(error.message);
-      sourceFilename = "";
-    }
-  } finally {
-    if (request === imageRequest) {
-      $("saveItemBtn").disabled = false;
-    }
-  }
-});
 
 $("itemForm").addEventListener("submit", saveItem);
 
@@ -1735,7 +1767,7 @@ const editField = field("Collection", {
   men: "Men",
   unisex: "Unisex",
 });
-$("itemCategory").closest("label").before(editField);
+$("itemName").closest("label").before(editField);
 const picks = [];
 for (const target of [
   q("#home .intro button"),
@@ -1759,11 +1791,7 @@ const bar = document.createElement("div");
 bar.className = "editBar";
 bar.innerHTML = "<h1>Shop <em>the Look</em></h1>";
 q("#shop .shop-layout").prepend(bar);
-const section = field("Shop collection", {
-  women: "Women",
-  men: "Men",
-  unisex: "Unisex",
-});
+const section = field("Shop collection", labels);
 bar.append(section);
 section.lastChild.onchange = (e) => change(e.target.value);
 const groups = [...document.querySelectorAll("#shop .choice-group")];
@@ -1837,6 +1865,63 @@ const mensFrames = {
   formal: [7, 24, 6, 13, 28, 29, 30, 31],
 };
 const modelBounds = {
+  mix1: [
+    1254,
+    1254,
+    [
+      [63, 13, 251, 601],
+      [71, 24, 240, 601],
+      [63, 10, 252, 601],
+      [84, 24, 241, 601],
+      [60, 14, 253, 607],
+      [68, 20, 246, 606],
+      [60, 15, 257, 607],
+      [68, 28, 249, 607],
+    ],
+  ],
+  mix2: [
+    1254,
+    1254,
+    [
+      [70, 13, 251, 605],
+      [72, 25, 238, 605],
+      [67, 14, 249, 605],
+      [71, 23, 250, 605],
+      [66, 17, 252, 608],
+      [82, 17, 238, 608],
+      [65, 16, 249, 608],
+      [68, 27, 249, 607],
+    ],
+  ],
+  mix3: [
+    1254,
+    1254,
+    [
+      [64, 12, 251, 609],
+      [76, 21, 238, 608],
+      [66, 14, 246, 607],
+      [67, 21, 255, 606],
+      [68, 9, 249, 611],
+      [73, 15, 245, 611],
+      [61, 10, 251, 613],
+      [74, 16, 237, 611],
+    ],
+  ],
+  "mens-d": [
+    1254,
+    1254,
+    [
+      [65, 7, 253, 597],
+      [66, 9, 249, 596],
+      [66, 7, 246, 596],
+      [63, 7, 253, 596],
+      [64, 5, 241, 610],
+      [66, 9, 249, 609],
+      [61, 5, 254, 610],
+      [66, 7, 252, 609],
+    ],
+  ],
+
   university: [
     1254,
     1254,
@@ -1990,15 +2075,24 @@ async function displayStudioModel(file, frame) {
     const [w, h, boxes] = modelBounds[file];
     const [left, top, right, bottom] = boxes[frame];
     const col = frame % 4;
-    const start = Math.round(col * w / 4);
-    const width = Math.round((col + 1) * w / 4) - start;
+    const start = Math.round((col * w) / 4);
+    const width = Math.round(((col + 1) * w) / 4) - start;
     const height = h / 2;
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(sheet, start, Math.floor(frame / 4) * height, width, height,
-      0, 0, width, height);
+    ctx.drawImage(
+      sheet,
+      start,
+      Math.floor(frame / 4) * height,
+      width,
+      height,
+      0,
+      0,
+      width,
+      height,
+    );
     const pixels = ctx.getImageData(0, 0, width, height);
     const rgba = pixels.data;
     const sample = (x, y) => {
@@ -2023,8 +2117,11 @@ async function displayStudioModel(file, frame) {
           contrast = Math.max(contrast, Math.abs(rgba[offset + c] - base));
         }
         const side = smoothWeight(Math.min(x, width - 1 - x), 1, 36);
-        const tint = Math.abs((rgba[offset] - rgba[offset + 2]) -
-          ((1 - t) * (a[0] - a[2]) + t * (b[0] - b[2])));
+        const tint = Math.abs(
+          rgba[offset] -
+            rgba[offset + 2] -
+            ((1 - t) * (a[0] - a[2]) + t * (b[0] - b[2])),
+        );
         const opacity = smoothWeight(Math.max(contrast, tint * 1.7), 9, 22);
         rgba[offset + 3] = Math.round(255 * opacity * side * vertical);
       }
@@ -2048,17 +2145,18 @@ async function displayStudioModel(file, frame) {
       visit(i + width);
     }
     for (let i = 0; i < count; i++) {
-      if (!visited[i] && (i < width * height * 0.22 || rgba[i * 4 + 3] > 12)) rgba[i * 4 + 3] = 255;
+      if (!visited[i] && (i < width * height * 0.22 || rgba[i * 4 + 3] > 12))
+        rgba[i * 4 + 3] = 255;
     }
     ctx.putImageData(pixels, 0, 0);
     const scale = 600 / (bottom - top);
     canvas.style.cssText = [
       "position:absolute",
-      "width:" + width * scale / 320 * 100 + "%",
-      "height:" + height * scale / 660 * 100 + "%",
-      "left:" + (160 - (left + right) * scale / 2) / 320 * 100 + "%",
-      "top:" + (30 - top * scale) / 660 * 100 + "%",
-      "max-width:none"
+      "width:" + ((width * scale) / 320) * 100 + "%",
+      "height:" + ((height * scale) / 660) * 100 + "%",
+      "left:" + ((160 - ((left + right) * scale) / 2) / 320) * 100 + "%",
+      "top:" + ((30 - top * scale) / 660) * 100 + "%",
+      "max-width:none",
     ].join(";");
     canvas.setAttribute("aria-hidden", "true");
     stage.replaceChildren(canvas);
@@ -2080,55 +2178,150 @@ function modelImage(file, frame) {
   const width = Math.round(((col + 1) * w) / 4) - x;
   return `<svg width="100%" height="100%" viewBox="0 0 320 660" aria-hidden="true"><svg x="${160 - ((left + right) * scale) / 2}" y="${30 - top * scale}" width="${width * scale}" height="${(h * scale) / 2}" viewBox="${x} ${y} ${width} ${h / 2}" overflow="hidden"><image href="images/products/${file}.png" width="${w}" height="${h}"/></svg></svg>`;
 }
-function createShoppingLook(selection) {
-  const { occasion, style, budget } = selection;
-  const filter = [mode, occasion, style].join("|");
-  if (filter !== lastSelection) {
-    secondLook = false;
+names.push(
+  ..."Olive Field Jacket|Brown Leather Jacket|White Dress Shirt|Burgundy Shirt|Grey Trousers|Blue Jeans|Cream Knit|Brown Chelsea Boots|Forest Sweatshirt|Navy Polo|Breton Stripe|Cargo Shorts|Navy Canvas Trainers|Burgundy Quarter Zip|Beige Trench|White Trainers".split(
+    "|",
+  ),
+);
+names.forEach((name, i) => (PIECES["m" + i] = name));
+const additional = [
+  [16, 5, 2, 31],
+  [15, 11, 6, 31],
+  [8, 5, 21, 7],
+  ["date-cardigan", 11, 2, 31],
+  ["berry", 5, 2, 13],
+  [17, 9, 21, 31],
+  [0, 24, 21, 31],
+  [4, 1, 6, 3],
+  [12, 9, 10, 14],
+  [15, 5, 20, 14],
+  [30, 11, 10, 7],
+  [12, 18, 20, 23],
+  [8, 19, 6, 7],
+  ["date-cardigan", 18, 10, 7],
+  [15, 9, 2, 31],
+  [16, 11, 6, 3],
+  [12, 18, 10, 14],
+  [15, 9, 20, 14],
+  [15, 18, 10, 14],
+  [12, 11, 20, 14],
+  [15, 19, 20, 7],
+  [8, 18, 10, 23],
+  [12, 5, 2, 13],
+  [15, 5, 10, 3],
+  [16, 24, 27, 28],
+  [4, 25, 21, 31],
+  [17, 22, 21, 23],
+  [12, 29, 20, 14],
+  [30, 26, 10, 31],
+  [15, 19, 20, 23],
+  [12, 18, 10, 14],
+  [15, 18, 20, 14],
+];
+const titles =
+  "Field Notes|The Common Room|Café Suede|Soft Light|Red Room|Night Walk|Winter Green|Sand & Sky|Graphite|New Office|First Meeting|Light & Shade|Merlot|Ivory Layers|After Hours|Open Studio|Gallery Night|Quiet Structure|Dress Circle|Blue Hour|Red Velvet|Last Light|Black Box|Midnight Blue|Fresh Air|A Sunday Away|Leather & Cream|Winter Wine|Coastline|Garnet|The Recital|Navy & Stone".split(
+    "|",
+  );
+additional.forEach((a, i) => looks.push([titles[i], ...a]));
+const uni = {
+  university: [32, 40, 41, 42, 43, 33, 46, 47],
+  date: [34, 53, 51, 50, 44, 45, 35, 55],
+  work: [37, 48, 49, 52, 54, 36, 38, 39],
+  formal: [56, 57, 58, 59, 60, 61, 62, 63],
+};
+const gallery = [];
+for (const occ in mensFrames)
+  for (const [s, style] of Object.keys(SHOP_STYLES).entries())
+    for (let i = 0; i < 2; i++)
+      for (const group of ["women", "men", "unisex"]) {
+        let frame = s * 2 + i,
+          file = occ,
+          { title, items } = LOOKS[occ][style][i];
+        if (group !== "women") {
+          let n = (group === "men" ? mensFrames : uni)[occ][frame];
+          const r = [11, 17, 15, 19, 23, 27, 29, 31].indexOf(n);
+          if (r >= 0) n = 64 + r;
+          else n = { 48: 19, 56: 27, 63: 31 }[n] ?? n;
+          title = looks[n][0];
+          items = looks[n]
+            .slice(1)
+            .map((x) => (typeof x === "number" ? "m" + x : x));
+          file = [
+            "men",
+            "mens-a",
+            "mens-b",
+            "mens-c",
+            "unisex",
+            "mix1",
+            "mix2",
+            "mix3",
+            "mens-d",
+          ][Math.floor(n / 8)];
+          frame = n % 8;
+        }
+        gallery.push({
+          id: file + "-" + frame,
+          group,
+          occ,
+          style,
+          title,
+          items,
+          file,
+          frame,
+        });
+      }
+const thumbs = [13, 2, 9, 16, 12, 3, 8, 17, 14, 7, 10, 5, 15, 18]
+  .map((i) => extra[i])
+  .concat(
+    tailoring[1],
+    tailoring[0],
+    ...tailoring.slice(2),
+    ...[0, 1, 6, 11, 19, 4].map((i) => extra[i]),
+  );
+function createShoppingLook({ occasion, style, budget }) {
+  const filter = [mode, occasion, style, budget].join("|");
+  if (lastSelection !== filter) {
+    shopIndex = 0;
     lastSelection = filter;
+    focusLook = "";
+    locks = {};
   }
-  const index = Number(secondLook);
-  const slot = Object.keys(SHOP_STYLES).indexOf(style) * 2 + index;
-  let file = occasion,
-    frame = slot,
-    selected = LOOKS[occasion][style][index];
-  if (mode === "men" || mode === "unisex") {
-    const n =
-      mode === "men"
-        ? mensFrames[occasion][slot]
-        : 32 + 2 * Object.keys(SHOP_OCCASIONS).indexOf(occasion) + index;
-    const [title, ...ids] = looks[n];
-    file = ["men", "mens-a", "mens-b", "mens-c", "unisex"][Math.floor(n / 8)];
-    frame = n % 8;
-    selected = {
-      title,
-      items: ids.map((i) => (typeof i === "number" ? "m" + i : i)),
-    };
-  }
-  const thumbs = [13, 2, 9, 16, 12, 3, 8, 17, 14, 7, 10, 5, 15, 18]
-    .map((i) => extra[i])
-    .concat(tailoring[1], tailoring[0]);
-  return {
-    title: selected.title,
-    frame,
-    file,
+  const pool = gallery.filter(
+    (x) => x.occ === occasion && (mode === "all" || mode === x.group),
+  );
+  const exact = pool.filter((x) => x.style === style);
+  const good = exact.filter((x) => best(x.items, {}));
+  let list = good.length
+    ? [...good, ...exact.filter((x) => !good.includes(x))]
+    : [...pool.filter((x) => x.style !== style && best(x.items, {})), ...exact];
+  if (focusLook && list.some((x) => x.id === focusLook))
+    shopIndex = list.findIndex((x) => x.id === focusLook);
+  const x = list[shopIndex % list.length];
+  focusLook = x.id;
+  if (currentLook?.id !== x.id) locks = {};
+  currentLook = {
+    ...x,
+    position: "Look " + (list.indexOf(x) + 1) + " of " + list.length,
+    alternative: x.style !== style,
     occasion: SHOP_OCCASIONS[occasion],
-    style: {
-      name:
-        mode === "unisex"
-          ? "Unisex"
-          : (mode === "men" ? "Men · " : "Women · ") + SHOP_STYLES[style].name,
-    },
+    style: { name: labels[x.group] + " · " + SHOP_STYLES[x.style].name },
     budget: SHOP_BUDGETS[budget],
-    products: selected.items.map((id, i) => {
-      const thumb = /^m[0-9]+$/.test(id)
-        ? picture(thumbs[Number(id.slice(1))])
-        : `<img src="images/products/${id}.png" alt="${escapeHTML(PIECES[id])}">`;
-      return { key: id, category: SHOP_CATEGORIES[i], name: PIECES[id], thumb };
+    products: x.items.map((id, i) => {
+      const t = thumbs[Number(id.slice(1))];
+      const png = { m30: "trench", m31: "university-trainers" }[id] || id;
+      return {
+        key: id,
+        name: PIECES[id],
+        category: SHOP_CATEGORIES[i],
+        thumb:
+          /^m\d+$/.test(id) && t
+            ? picture(t)
+            : `<img src="images/products/${png}.png" alt="${escapeHTML(PIECES[id])}">`,
+      };
     }),
   };
+  return currentLook;
 }
-
 function shoppingLookHTML(look) {
   const { frame, file } = look;
 
@@ -2138,13 +2331,13 @@ function shoppingLookHTML(look) {
  <p class="eyebrow">${look.occasion.name} / ${look.style.name} / ${look.budget.name}</p>
  <h3 aria-live="polite">${escapeHTML(look.title)}</h3>
  <div class="look-switch">
- <span>Look ${secondLook ? 2 : 1} of 2</span>
- <button type="button" data-next-look>${secondLook ? "← Back to first look" : "Try another look →"}</button>
+ <span>${look.position} <button data-bookmark>${shopSaved.some((x) => x.id === look.id) ? "♥ Saved" : "♡ Save"}</button></span>
+ <button type="button" data-next-look>Next look →</button>
  </div>
  </div>
  <div class="sl-canvas">
  <div class="wear" role="img" aria-label="${escapeHTML(look.products.map((p) => p.name).join(", "))}">${modelImage(file, frame)}</div>
- <small>AI styling preview · Products may vary</small>
+ 
  </div>
  <div class="sl-shopping">
  <p class="sl-shopping-intro"></p>
@@ -2170,19 +2363,20 @@ function change(value) {
   } catch {}
   picks.forEach((s) => (s.value = mode));
   const men = mode === "men";
-  section.lastChild.value = mode === "all" ? "women" : mode;
-  $("shop").classList.toggle("neutral", mode === "unisex");
+  section.lastChild.value = mode;
+  pinned.clear();
+  displayPins();
+  shopIndex = 0;
+
   $("shop").classList.toggle("mens", men);
-  secondLook = false;
+
   resetResults();
   drawWardrobe();
-  generateShop();
+  if (!$("shop").hidden) generateShop();
 }
 
-(() => {
-  const api = "https://stylelab-stock.yyzyy200677.workers.dev";
-
-  const data = `
+const api = "https://stylelab-stock.yyzyy200677.workers.dev";
+const data = `
 m0 N190:su990282/v44418:The_North_Face H76:1293308003
 m1 N30:sv071151/y38209 H32.99:1300648004
 m2 N27:su816498/396045:Jack_&_Jones H34.99:0979945069
@@ -2233,510 +2427,1395 @@ boots M60:leather-block-heel-ankle-boots/p/clp61226839?color=BROWN N90:su053263/
 ruby H22.99:1291726004 N52:sv020783/y37584 A0:public-desire/public-desire-tatti-slingback-court-heel-in-burgundy/prd/210620722:Public_Desire
   `;
 
-  const shops = {
-    H: ["H&M", "www2.hm.com/en_gb/productpage."],
-    M: ["M&S", "www.marksandspencer.com/"],
-    U: ["UNIQLO", "www.uniqlo.com/uk/en/products/"],
-    P: ["NET-A-PORTER", "www.net-a-porter.com/en-gb/shop/product/"],
-    N: ["Next", "www.next.co.uk/style/"],
-    A: ["ASOS", "www.asos.com/"],
+const shops = {
+  H: ["H&M", "www2.hm.com/en_gb/productpage."],
+  M: ["M&S", "www.marksandspencer.com/"],
+  U: ["UNIQLO", "www.uniqlo.com/uk/en/products/"],
+  P: ["NET-A-PORTER", "www.net-a-porter.com/en-gb/shop/product/"],
+  N: ["Next", "www.next.co.uk/style/"],
+  A: ["ASOS", "www.asos.com/"],
+};
+
+const catalog = new Map();
+
+for (const row of data.trim().split("\n")) {
+  const [key, ...codes] = row.trim().split(/\s+/);
+
+  catalog.set(
+    key,
+    codes.map((code) => {
+      const [tag, path, brand] = code.split(":");
+      const [shop, base] = shops[tag[0]];
+
+      const name = brand ? brand.replaceAll("_", " ") + " · " + shop : shop;
+
+      const url = "https://" + base + path + (tag[0] === "H" ? ".html" : "");
+
+      return {
+        name,
+        shop,
+        url,
+        price: Math.round(Number(tag.slice(1)) * 100),
+      };
+    }),
+  );
+}
+
+for (const [key, name, price, url] of [
+  [
+    "m0",
+    "Primark",
+    3500,
+    "https://www.primark.com/en-gb/p/thermolite-puffer-jacket-black-991144751804",
+  ],
+  [
+    "m3",
+    "Primark",
+    1800,
+    "https://www.primark.com/en-gb/p/slip-on-low-top-trainers-grey-991169180706",
+  ],
+  [
+    "m4",
+    "Primark",
+    3000,
+    "https://www.primark.com/en-gb/p/borg-collar-denim-jacket-mid-blue-991185919510",
+  ],
+  [
+    "m5",
+    "Primark",
+    250,
+    "https://www.primark.com/en-gb/p/regular-fit-t-shirt-white-991091299002",
+  ],
+  [
+    "m8",
+    "Primark",
+    4000,
+    "https://www.primark.com/en-gb/p/faux-suede-flight-jacket-brown-991182872616",
+  ],
+  [
+    "m10",
+    "Primark",
+    1200,
+    "https://www.primark.com/en-gb/p/slim-fit-chino-trousers-navy-991190415528",
+  ],
+  [
+    "m11",
+    "Primark",
+    1000,
+    "https://cdn-tiapef.primark.com/en-gb/p/pure-cotton-regular-fit-oxford-shirt-light-blue-991183046504",
+  ],
+  [
+    "m13",
+    "Primark",
+    2200,
+    "https://www.primark.com/en-gb/p/cordura-lace-up-hiking-boots-black-991182625804",
+  ],
+  [
+    "m14",
+    "Primark",
+    1800,
+    "https://cdn-tiapef.primark.com/en-gb/p/lace-up-oxford-shoes-black-991162964804",
+  ],
+  [
+    "m15",
+    "Primark",
+    3500,
+    "https://www.primark.com/en-gb/p/pinstripe-single-breasted-suit-jacket-navy-991188703528",
+  ],
+  [
+    "m18",
+    "Primark",
+    1400,
+    "https://www.primark.com/en-gb/p/2pk-regular-fit-formal-shirts-white-991172086002",
+  ],
+  [
+    "m19",
+    "Primark",
+    1400,
+    "https://www.primark.com/en-gb/p/pure-cotton-check-shirt-burgundy-991186887368",
+  ],
+  [
+    "m20",
+    "Primark",
+    1400,
+    "https://www.primark.com/en-gb/p/formal-twill-trousers-grey-991007107706",
+  ],
+  [
+    "m21",
+    "Primark",
+    1400,
+    "https://www.primark.com/en-gb/p/mid-rise-straight-leg-jeans-indigo-991191962526",
+  ],
+  [
+    "m22",
+    "Primark",
+    1400,
+    "https://cdn-tiapef.primark.com/en-gb/p/crew-neck-knit-jumper-ecru-991185530108",
+  ],
+  [
+    "m23",
+    "Primark",
+    1800,
+    "https://cdn-tiapef.primark.com/en-gb/p/chelsea-boots-brown-991181227616",
+  ],
+  [
+    "m25",
+    "Primark",
+    1400,
+    "https://www.primark.com/en-gb/p/the-edit-textured-zip-polo-shirt-navy-991182041528",
+  ],
+  [
+    "m26",
+    "Primark",
+    1000,
+    "https://www.primark.com/en-gb/p/pure-cotton-striped-long-sleeve-t-shirt-blue-991200051505",
+  ],
+  [
+    "m31",
+    "Primark",
+    1800,
+    "https://www.primark.com/en-gb/p/contrast-stitch-low-top-trainers-white-991181851002",
+  ],
+  ["m2", "Next", 1000, "https://www.next.co.uk/style/su695694/d87208"],
+  ["m7", "Next", 2700, "https://www.next.co.uk/style/sv170055/835858"],
+  ["m6", "Next", 1750, "https://www.next.co.uk/style/sv389002/f93779"],
+  ["m16", "Next", 1250, "https://www.next.co.uk/style/su789920/w75747"],
+  ["m19", "Next", 1850, "https://www.next.co.uk/style/su436887/ac8824"],
+  ["m27", "Next", 1100, "https://www.next.co.uk/style/sv074330/g26002"],
+  ["m29", "Next", 1400, "https://www.next.co.uk/style/su224413/227403"],
+  ["m25", "Next", 900, "https://www.next.co.uk/style/su623505/f34472"],
+  ["m6", "H&M", 2600, "https://www2.hm.com/en_gb/productpage.1299862002.html"],
+  ["m24", "H&M", 1000, "https://www2.hm.com/en_gb/productpage.1308076008.html"],
+  ["m25", "H&M", 2799, "https://www2.hm.com/en_gb/productpage.1311086009.html"],
+  ["m19", "H&M", 1799, "https://www2.hm.com/en_gb/productpage.0497787012.html"],
+  ["m12", "H&M", 5499, "https://www2.hm.com/en_gb/productpage.1225636005.html"],
+  ["m7", "H&M", 3825, "https://www2.hm.com/en_gb/productpage.1261259004.html"],
+  ["m9", "H&M", 5500, "https://www2.hm.com/en_gb/productpage.1264072001.html"],
+  ["m15", "H&M", 7499, "https://www2.hm.com/en_gb/productpage.1099963001.html"],
+  ["m4", "H&M", 5499, "https://www2.hm.com/en_gb/productpage.1283781001.html"],
+  ["m28", "H&M", 2799, "https://www2.hm.com/en_gb/productpage.1332799002.html"],
+  ["m30", "H&M", 7499, "https://www2.hm.com/en_gb/productpage.1267636002.html"],
+  ["m29", "H&M", 3799, "https://www2.hm.com/en_gb/productpage.1300434003.html"],
+  [
+    "m9",
+    "Onfire · MandM",
+    1299,
+    "https://www.mandmdirect.com/gb/en/product/of35354/onfire-mens-roll-neck-sweater-black",
+  ],
+  [
+    "m4",
+    "Onfire · MandM",
+    2199,
+    "https://www.mandmdirect.com/gb/en/product/of41366/onfire-mens-denim-jacket-dark-blue",
+  ],
+  [
+    "m11",
+    "OFFICINE GENERALE · MR PORTER",
+    5400,
+    "https://www.mrporter.com/en-gb/mens/product/officine-generale/clothing/plain-shirts/slim-fit-cotton-oxford-shirt/4068790126532917",
+  ],
+  [
+    "m12",
+    "HERNO · MR PORTER",
+    47800,
+    "https://www.mrporter.com/en-gb/mens/product/herno/clothing/winter-coats/wool-blend-overcoat/46376663162875009",
+  ],
+  [
+    "m15",
+    "MR P · MR PORTER",
+    29000,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/suit-jackets/slim-fit-super-150s-wool-twill-suit-jacket/46376663162889332",
+  ],
+  [
+    "m8",
+    "MR P · MR PORTER",
+    29800,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/leather-jackets/suede-coach-jacket/46376663162904141",
+  ],
+  [
+    "m14",
+    "MR P · MR PORTER",
+    39500,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/shoes/derby-shoes/leather-oxford-shoes/46376663163066145",
+  ],
+  [
+    "m10",
+    "CONNOLLY · MR PORTER",
+    35000,
+    "https://www.mrporter.com/en-gb/mens/product/connolly/clothing/casual-trousers/straight-leg-cotton-blend-twill-trousers/46376663163256044",
+  ],
+  [
+    "m2",
+    "CANALI · MR PORTER",
+    29400,
+    "https://www.mrporter.com/en-gb/mens/product/canali/clothing/straight-jeans/straight-leg-jeans/46376663163067454",
+  ],
+  [
+    "m7",
+    "MR P · MR PORTER",
+    32500,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/shoes/loafers/venetian-leather-loafers/46376663163066140",
+  ],
+  [
+    "m5",
+    "MR P · MR PORTER",
+    9500,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/long-sleeve-t-shirts/cotton-jersey-t-shirt/46376663162890135",
+  ],
+  [
+    "m17",
+    "424 · MR PORTER",
+    94000,
+    "https://www.mrporter.com/en-gb/mens/product/424/clothing/leather-jackets/leather-jacket/46376663163004570",
+  ],
+  [
+    "m16",
+    "MR P · MR PORTER",
+    11900,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/lightweight-waterproof-jackets/recycled-shell-field-jacket/1647597358253692",
+  ],
+  [
+    "m9",
+    "MR P · MR PORTER",
+    19500,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/rollnecks/regular-fit-merino-wool-rollneck-sweater/1647597320209261",
+  ],
+  [
+    "m21",
+    "FRAME · MR PORTER",
+    28000,
+    "https://www.mrporter.com/en-gb/mens/product/frame/clothing/straight-jeans/the-classic-straight-leg-jeans/46376663163164150",
+  ],
+  [
+    "work-trousers",
+    "Primark",
+    1400,
+    "https://www.primark.com/en-gb/p/ponte-wide-leg-trousers-black-991181526804",
+  ],
+  [
+    "date-heels",
+    "Primark",
+    600,
+    "https://www.primark.com/en-gb/p/strappy-block-heel-sandals-black-991169064804",
+  ],
+  [
+    "date-cardigan",
+    "Primark",
+    800,
+    "https://www.primark.com/en-gb/p/crew-neck-cardigan-ivory-991133505006",
+  ],
+  [
+    "work-blazer",
+    "Primark",
+    3000,
+    "https://cdn-tiapef.primark.com/en-gb/p/structured-high-neck-blazer-grey-991193471706",
+  ],
+  [
+    "university-hoodie",
+    "Primark",
+    800,
+    "https://www.primark.com/en-gb/p/essential-zip-through-hoodie-grey-marl-991136396720",
+  ],
+  [
+    "university-trainers",
+    "Primark",
+    1000,
+    "https://www.primark.com/en-gb/p/classic-low-top-trainers-white-991195898002",
+  ],
+  [
+    "work-loafers",
+    "Primark",
+    1000,
+    "https://www.primark.com/en-gb/p/formal-loafers-black-991124056804",
+  ],
+  [
+    "formal-blazer",
+    "Primark",
+    2800,
+    "https://www.primark.com/en-gb/p/cropped-high-neck-blazer-black-991193159804",
+  ],
+  [
+    "boots",
+    "Primark",
+    2800,
+    "https://www.primark.com/en-gb/p/slouchy-diamante-ankle-boots-chocolate-991191779622",
+  ],
+  [
+    "ruby",
+    "Primark",
+    1800,
+    "https://www.primark.com/en-gb/p/glossy-toe-cap-slingback-court-heels-burgundy-991191620368",
+  ],
+  [
+    "cargo",
+    "Primark",
+    1600,
+    "https://cdn-tiapef.primark.com/en-gb/p/barrel-leg-cargo-trousers-khaki-991179660416",
+  ],
+  [
+    "university-tshirt",
+    "Primark",
+    700,
+    "https://www.primark.com/en-gb/p/ultimate-cotton-crew-neck-tee-white-991170602002",
+  ],
+  [
+    "silver",
+    "Matalan",
+    3800,
+    "https://www.matalan.co.uk/p/clothing/gini-london-silver-satin-maxi-skirt/16809847/",
+  ],
+  [
+    "m1",
+    "MR P · MR PORTER",
+    5800,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/hoodies/cotton-jersey-hoodie/1647597343232350",
+  ],
+  [
+    "m22",
+    "WILLIAM LOCKIE · MR PORTER",
+    17500,
+    "https://www.mrporter.com/en-gb/mens/product/william-lockie/clothing/crew-necks/cable-knit-wool-sweater/46376663163148288",
+  ],
+  [
+    "m24",
+    "MR P · MR PORTER",
+    6600,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/sweatshirts/cotton-jersey-sweatshirt/1647597356885510",
+  ],
+  [
+    "m23",
+    "MR P · MR PORTER",
+    34500,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/shoes/chelsea-boots/leather-chelsea-boots/46376663163123012",
+  ],
+  [
+    "m29",
+    "RRL · MR PORTER",
+    71000,
+    "https://www.mrporter.com/en-gb/mens/product/rrl/clothing/knitted-zip-throughs/embroidered-wool-half-zip-sweater/46376663163121490",
+  ],
+  [
+    "m18",
+    "CHARVET · MR PORTER",
+    56000,
+    "https://www.mrporter.com/en-gb/mens/product/charvet/clothing/formal-shirts/classic-collar-slim-fit-cotton-shirt/3024088872826521",
+  ],
+  [
+    "m25",
+    "MR P · MR PORTER",
+    5000,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/short-sleeve-polo-shirts/cotton-polo-shirt/1647597307269458",
+  ],
+  [
+    "m6",
+    "MR P · MR PORTER",
+    14500,
+    "https://www.mrporter.com/en-gb/mens/product/mr-p/clothing/casual-trousers/samuel-straight-leg-organic-cotton-blend-twill-chinos/46376663162901264",
+  ],
+  ["m1", "self. · Next", 1250, "https://www.next.co.uk/style/su172984/w65619"],
+  ["m17", "Next", 1300, "https://www.next.co.uk/style/su272269/647409"],
+  ["m16", "Gap · Next", 1800, "https://www.next.co.uk/style/ls447799/e89335"],
+  ["m7", "Next", 1900, "https://www.next.co.uk/style/su935894/al1367"],
+  ["m9", "Next", 1400, "https://www.next.co.uk/style/su825642/f08698"],
+  [
+    "m0",
+    "Gym King · Next",
+    7000,
+    "https://www.next.co.uk/style/su926292/g50403",
+  ],
+  ["m4", "Next", 2900, "https://www.next.co.uk/style/su765813/w63534"],
+  [
+    "date-skirt",
+    "Yumi · Next",
+    1800,
+    "https://www.next.co.uk/style/su880398/e92887",
+  ],
+  ["navy", "Next", 1300, "https://www.next.co.uk/style/su177385/q98085"],
+  [
+    "sage",
+    "Reiss · Next",
+    5400,
+    "https://www.next.co.uk/style/su528079/au9701",
+  ],
+  [
+    "tweed",
+    "Gina Bacconi · Next",
+    8000,
+    "https://www.next.co.uk/style/su951932/w10276",
+  ],
+  [
+    "cream",
+    "Friends Like These · Next",
+    1350,
+    "https://www.next.co.uk/style/su554104/am8818",
+  ],
+  ["knit", "Next", 400, "https://www.next.co.uk/style/su276035/b06711"],
+  ["date-cami", "Next", 1400, "https://www.next.co.uk/style/su984321/v44140"],
+  [
+    "university-jeans",
+    "Next",
+    1250,
+    "https://www.next.co.uk/style/su177321/362355",
+  ],
+  [
+    "date-heels",
+    "Linzi · Next",
+    1800,
+    "https://www.next.co.uk/style/su067193/c36410",
+  ],
+  [
+    "formal-blazer",
+    "Sosandar · Next",
+    3800,
+    "https://www.next.co.uk/style/su882530/v17740",
+  ],
+  [
+    "work-blouse",
+    "Joe Browns · Next",
+    2800,
+    "https://www.next.co.uk/style/sv054859/v72022",
+  ],
+  [
+    "boots",
+    "Lotus · Next",
+    1950,
+    "https://www.next.co.uk/style/su356402/e30881",
+  ],
+  [
+    "work-loafers",
+    "Next",
+    2000,
+    "https://www.next.co.uk/style/su471897/aj0411",
+  ],
+  ["m3", "Next", 3800, "https://www.next.co.uk/style/su167437/ac0451"],
+  ["m20", "H&M", 2799, "https://www2.hm.com/en_gb/productpage.1259368002.html"],
+  ["m27", "H&M", 4900, "https://www2.hm.com/en_gb/productpage.1293794002.html"],
+  ["m31", "H&M", 2799, "https://www2.hm.com/en_gb/productpage.1289931001.html"],
+  [
+    "flats",
+    "Primark",
+    700,
+    "https://www.primark.com/en-gb/p/cut-out-ballet-flats-pink-991163270306",
+  ],
+  ["m30", "H&M", 7650, "https://www2.hm.com/en_gb/productpage.1262242001.html"],
+  [
+    "m28",
+    "Converse · Next",
+    6000,
+    "https://www.next.co.uk/style/st023775/412459",
+  ],
+  [
+    "formal-blouse",
+    "Friends Like These · Next",
+    1500,
+    "https://www.next.co.uk/style/su518596/at9127",
+  ],
+  [
+    "pleat",
+    "Reiss · Next",
+    15800,
+    "https://www.next.co.uk/style/su663411/h09462",
+  ],
+  ["m11", "H&M", 1899, "https://www2.hm.com/en_gb/productpage.1013956003.html"],
+  ["m26", "Reiss · Next", 7800, "https://www.next.co.uk/style/su548342/am5555"],
+  ["m28", "Next", 1350, "https://www.next.co.uk/style/sv384726/y03772"],
+  [
+    "trench",
+    "Gap · Next",
+    5200,
+    "https://www.next.co.uk/style/ls447223/e88181",
+  ],
+  [
+    "trench",
+    "Love & Roses · Next",
+    3100,
+    "https://www.next.co.uk/style/su825050/w95699",
+  ],
+  ["rose", "M&Co · Next", 1750, "https://www.next.co.uk/style/sv112098/y68701"],
+  [
+    "rose",
+    "Evans · Next",
+    1950,
+    "https://www.next.co.uk/style/su374394/e53278",
+  ],
+  ["tweed", "Next", 700, "https://www.next.co.uk/style/su421324/e33956"],
+  [
+    "stripe",
+    "Yours Curve · Next",
+    1450,
+    "https://www.next.co.uk/style/sv402616/y83660",
+  ],
+  [
+    "formal-heels",
+    "Next",
+    4800,
+    "https://www.next.co.uk/style/su029164/999399",
+  ],
+  [
+    "formal-heels",
+    "Next",
+    1300,
+    "https://www.next.co.uk/style/st470409/d86662",
+  ],
+  [
+    "work-trousers",
+    "Next",
+    300,
+    "https://www.next.co.uk/style/st274236/c35780",
+  ],
+  [
+    "m5",
+    "COLLUSION Unisex · ASOS",
+    699,
+    "https://www.asos.com/collusion/collusion-unisex-white-t-shirt/prd/208940053",
+  ],
+  [
+    "m1",
+    "ASOS DESIGN Unisex · ASOS",
+    2150,
+    "https://www.asos.com/asos-design/asos-design-unisex-oversized-hoodie-in-washed-grey/prd/205607554",
+  ],
+  [
+    "m2",
+    "Weekday Unisex · ASOS",
+    3299,
+    "https://www.asos.com/weekday/weekday-orbit-unisex-mid-waist-straight-leg-jeans-in-black/prd/209570415",
+  ],
+  [
+    "m2",
+    "Cheap Monday Unisex · ASOS",
+    2000,
+    "https://www.asos.com/cheap-monday/cheap-monday-anti-unisex-straight-leg-jeans-in-washed-black/prd/209330578",
+  ],
+  [
+    "m15",
+    "COLLUSION Unisex · ASOS",
+    3250,
+    "https://www.asos.com/collusion/collusion-unisex-oversized-blazer-co-ord-in-navy/prd/207038472",
+  ],
+  [
+    "m3",
+    "New Balance Unisex · ASOS",
+    5400,
+    "https://www.asos.com/new-balance/new-balance-471-unisex-trainers-in-grey/prd/207471143",
+  ],
+  [
+    "m31",
+    "Fred Perry Unisex · ASOS",
+    8100,
+    "https://www.asos.com/fred-perry/fred-perry-unisex-spencer-leather-trainers-in-white/prd/209735616",
+  ],
+  [
+    "m4",
+    "COLLUSION Unisex · ASOS",
+    1800,
+    "https://www.asos.com/collusion/collusion-unisex-oversized-denim-jacket-in-medium-blue/prd/204417443",
+  ],
+  [
+    "m0",
+    "COLLUSION Unisex · ASOS",
+    3599,
+    "https://www.asos.com/collusion/collusion-unisex-puffer-jacket-in-black/prd/208170891",
+  ],
+  [
+    "m13",
+    "CAT Unisex · ASOS",
+    8750,
+    "https://www.asos.com/cat-footwear/cat-unisex-hardwear-hi-lace-up-boots-in-black/prd/205154047",
+  ],
+  [
+    "m13",
+    "Dr Martens Unisex · ASOS",
+    12000,
+    "https://www.asos.com/dr-martens/dr-martens-unisex-jadon-boots-in-black-pisa-leather/prd/206025353",
+  ],
+  [
+    "m12",
+    "Reclaimed Vintage Unisex · ASOS",
+    3499,
+    "https://www.asos.com/reclaimed-vintage/reclaimed-vintage-unisex-oversized-duster-coat-in-grey/prd/205169425",
+  ],
+  [
+    "m21",
+    "COLLUSION Unisex · ASOS",
+    1300,
+    "https://www.asos.com/collusion/collusion-x000-unisex-90s-straight-leg-jeans-in-mid-wash-blue/prd/21846938",
+  ],
+]) {
+  if (!catalog.has(key)) catalog.set(key, []);
+  const list = catalog.get(key);
+  const old = list.find((x) => x.url === url);
+  if (old) {
+    old.price ||= price;
+    continue;
+  }
+  list.push({ name, price, url, shop: name.split(" · ").pop() });
+}
+const dialog = createRetailerDialog();
+const root = $("shopResults");
+
+const cash = (amount) => (amount ? money(amount / 100) : "Price unverified");
+
+const versions = new Map();
+
+let locks = {};
+
+let chosen = [];
+let openKey = "";
+let keys = [];
+
+function status(product) {
+  const labels = {
+    yes: "Some stock reported",
+    no: "Sold out",
+    gone: "Page unavailable",
+    unknown: "Stock unverified",
   };
 
-  const catalog = new Map();
+  return (
+    (labels[product.state] || labels.unknown) +
+    (product.time ? " · " + product.time : "")
+  );
+}
 
-  for (const row of data.trim().split("\n")) {
-    const [key, ...codes] = row.trim().split(/\s+/);
+function usable(product) {
+  return (
+    (!strict.checked || product.state === "yes") &&
+    product.price > 0 &&
+    !["no", "gone"].includes(product.state)
+  );
+}
 
-    catalog.set(
-      key,
-      codes.map((code) => {
-        const [tag, path, brand] = code.split(":");
-        const [shop, base] = shops[tag[0]];
+function best(itemKeys, forced, range = shopSelections().budget) {
+  const limits = {
+    under100: [0, 10000],
+    "100to250": [10000, 25000],
+    "250to500": [25000, 50000],
+    over500: [50000, Infinity],
+  };
 
-        const name = brand ? brand.replaceAll("_", " ") + " · " + shop : shop;
+  const [low, high] = limits[range];
 
-        const url = "https://" + base + path + (tag[0] === "H" ? ".html" : "");
+  let combinations = [[]];
 
-        return {
-          name,
-          shop,
-          url,
-          price: Math.round(Number(tag.slice(1)) * 100),
-        };
+  for (const key of itemKeys) {
+    const options = (
+      forced[key] ? [forced[key]] : catalog.get(key) || []
+    ).filter(usable);
+
+    combinations = combinations.flatMap((combination) =>
+      options.map((product) => [...combination, product]),
+    );
+  }
+
+  return combinations
+    .map((set) => {
+      const total = set.reduce((sum, item) => sum + item.price, 0);
+
+      const diversity = new Set(set.map((item) => item.shop)).size;
+
+      const confirmed = set.filter((item) => item.state === "yes").length;
+
+      const score =
+        confirmed * 20 +
+        diversity +
+        (currentLook?.group === "unisex"
+          ? set.filter((p) => p.name.includes("Unisex")).length * 3
+          : 0);
+
+      return {
+        set,
+        total,
+        score,
+      };
+    })
+    .filter((result) => result.total >= low && result.total < high)
+    .sort((a, b) => b.score - a.score || a.total - b.total)[0];
+}
+
+let focusLook = "",
+  timer96;
+const options96 = document.createElement("div");
+options96.className = "tools96";
+options96.innerHTML =
+  '<label><input type="checkbox" id="verified"> Only confirmed stock</label><button id="refresh96">Check again ↻</button><span id="feedback96" role="status"></span>';
+bar.after(options96);
+const strict = $("verified");
+strict.onchange = () => {
+  focusLook = "";
+  locks = {};
+  shopIndex = 0;
+  generateShop();
+};
+const originalShop = shoppingLookHTML;
+const link96 = (p) =>
+  '<a href="' +
+  escapeHTML(p.url) +
+  '" target="_blank" rel="noopener noreferrer">View product ↗</a>';
+
+const visitTimes = new Map();
+function requestStock(force = false) {
+  clearTimeout(timer96);
+  const selected = currentLook;
+  const ids = selected.items.filter(
+    (k) => force || Date.now() - (visitTimes.get(k) || 0) > 300000,
+  );
+  if (!ids.length) {
+    $("feedback96").textContent = selected.items.some((k) =>
+      catalog.get(k).some((p) => p.time),
+    )
+      ? "Recent checks · See brands for details"
+      : "Retailer checks unavailable";
+    return;
+  }
+  $("feedback96").textContent = "Checking retailers…";
+  timer96 = setTimeout(async () => {
+    await Promise.all(
+      ids.map(async (k) => {
+        const list = catalog.get(k);
+        const ticket = (versions.get(k) || 0) + 1;
+        versions.set(k, ticket);
+        let data = [];
+        try {
+          const res = await fetch(
+            api +
+              "/?item=" +
+              encodeURIComponent(k) +
+              (force ? "&refresh=" + Date.now() : ""),
+            { signal: AbortSignal.timeout(12000) },
+          );
+          const results = await res.json();
+          if (Array.isArray(results)) data = results;
+        } catch {}
+        if (versions.get(k) !== ticket) return;
+        for (const p of list) {
+          const record = data.find((x) => x.url === p.url);
+          p.base ??= p.price;
+          p.price =
+            Number.isSafeInteger(record?.price) && record.price > 0
+              ? record.price
+              : p.base;
+          p.live = !!record?.price;
+          p.state = record?.state || "unknown";
+          p.sizes = record?.sizes || [];
+          p.time = record
+            ? new Date(record.time || Date.now()).toLocaleTimeString("en-GB")
+            : "";
+        }
+        visitTimes.set(k, Date.now());
       }),
     );
-  }
-
-  const dialog = createRetailerDialog();
-  const root = $("shopResults");
-
-  const cash = (amount) => (amount ? money(amount / 100) : "Price unverified");
-
-  const versions = new Map();
-
-  let locks = {};
-  let last = "";
-  let chosen = [];
-  let openKey = "";
-  let keys = [];
-
-  function status(product) {
-    const labels = {
-      yes: "Some stock reported",
-      no: "Sold out",
-      gone: "Page unavailable",
-      unknown: "Stock unverified",
-    };
-
-    return (
-      (labels[product.state] || labels.unknown) +
-      (product.time ? " · " + product.time : "")
-    );
-  }
-
-  function usable(product) {
-    return product.price > 0 && !["no", "gone"].includes(product.state);
-  }
-
-  function best(itemKeys, forced, range = shopSelections().budget) {
-    const limits = {
-      under100: [0, 10000],
-      "100to250": [10000, 25000],
-      "250to500": [25000, 50000],
-      over500: [50000, Infinity],
-    };
-
-    const [low, high] = limits[range];
-
-    let combinations = [[]];
-
-    for (const key of itemKeys) {
-      const options = (
-        forced[key] ? [forced[key]] : catalog.get(key) || []
-      ).filter(usable);
-
-      combinations = combinations.flatMap((combination) =>
-        options.map((product) => [...combination, product]),
-      );
-    }
-
-    return combinations
-      .map((set) => {
-        const total = set.reduce((sum, item) => sum + item.price, 0);
-
-        const diversity = new Set(set.map((item) => item.shop)).size;
-
-        const confirmed = set.filter((item) => item.state === "yes").length;
-
-        const score = confirmed * 10 + diversity;
-
-        return {
-          set,
-          total,
-          score,
-        };
-      })
-      .filter((result) => result.total >= low && result.total < high)
-      .sort((a, b) => b.score - a.score || a.total - b.total)[0];
-  }
-
-  const oldShoppingLook = shoppingLookHTML;
-
-  shoppingLookHTML = function (look) {
-    keys = look.products.map((product) => product.key);
-
-    const id = keys.join() + shopSelections().budget;
-
-    if (last !== id) {
-      locks = {};
-      last = id;
-    }
-
-    let match = best(keys, locks);
-
+    if (currentLook.id !== selected.id || $("shop").hidden) return;
+    paint96();
+    if (dialog.open) brands(openKey);
+    $("feedback96").textContent = selected.items.some((k) =>
+      catalog.get(k).some((p) => p.time),
+    )
+      ? "Checks completed · See individual status"
+      : "Retailer checks unavailable";
+  }, 380);
+}
+$("refresh96").onclick = () => requestStock(true);
+function paint96() {
+  const stage = root.querySelector(".sl-canvas");
+  root.innerHTML = shoppingLookHTML(currentLook);
+  if (stage?.querySelector(".ready"))
+    root.querySelector(".sl-canvas").replaceWith(stage);
+  else displayStudioModel(currentLook.file, currentLook.frame);
+}
+shoppingLookHTML = function (x) {
+  keys = x.items;
+  const box = document.createElement("div");
+  box.innerHTML = originalShop(x);
+  const get = (s) => box.querySelector(s);
+  let match = best(keys, locks);
+  if (!match) {
+    for (const k of keys) if (locks[k] && !usable(locks[k])) delete locks[k];
+    match = best(keys, locks);
     if (!match) {
       locks = {};
       match = best(keys, {});
     }
-
-    chosen = match?.set || [];
-
-    const box = document.createElement("div");
-
-    box.innerHTML = oldShoppingLook(look);
-
-    const get = (selector) => box.querySelector(selector);
-
-    $("shopResultType").textContent = match
-      ? "Matched by reference prices"
-      : "No complete match";
-
-    get(".sl-budget span").textContent = "Reference total · four pieces";
-
-    get(".sl-budget strong").textContent = match
-      ? cash(match.total)
-      : "No match in this range";
-
-    if (!match) get(".sl-shopping-intro").classList.add("notice");
-    get(".sl-shopping-intro").textContent = match
-      ? "Choose a brand to update your outfit within your budget."
-      : "Try another look or budget. You can still browse individual products.";
-
-    if (!match) {
-      const available = Object.keys(SHOP_BUDGETS).filter((id) =>
-        best(keys, {}, id),
+  }
+  chosen = match?.set || [];
+  const note = get(".sl-shopping-intro");
+  if (x.alternative)
+    note.textContent =
+      "Budget alternative · " +
+      x.style.name +
+      ". Continue for your original style. ";
+  if (!match) {
+    const other = gallery.find(
+      (y) =>
+        y.id !== x.id &&
+        y.occ === x.occ &&
+        (mode === "all" || y.group === x.group) &&
+        best(y.items, {}),
+    );
+    if (other)
+      note.insertAdjacentHTML(
+        "beforeend",
+        '<button data-suggest="' +
+          other.id +
+          '">View a matched look ↗</button>',
       );
-      if (available.length) {
-        const node = get(".sl-shopping-intro");
-        node.textContent = "This look is available at these reference budgets ";
-        for (const id of available) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.dataset.range = id;
-          button.textContent = SHOP_BUDGETS[id].name + " →";
-          node.append(button);
-        }
-      }
-    }
-    get(".sl-note").textContent =
-      (mode === "unisex"
-        ? "Unisex styling uses pieces from different collections. Check each retailer’s size guide. "
-        : "") +
-      "Illustrations show similar styles. UK reference prices exclude delivery. Stock can vary by size. " +
-      (api
-        ? "Stock is requested when you open the brand list."
-        : "Online stock checks are currently offline.");
-
-    for (const selector of [".sl-piece", ".sl-thumb"]) {
-      box.querySelectorAll(selector).forEach((element, index) => {
-        const button = document.createElement("button");
-
-        button.type = "button";
-        button.className = element.className;
-        button.dataset.choose = index;
-
-        button.setAttribute(
-          "aria-label",
-          "Choose brand for " + PIECES[keys[index]],
-        );
-
-        button.innerHTML = element.innerHTML;
-        element.replaceWith(button);
-      });
-    }
-
-    box.querySelectorAll(".sl-row").forEach((row, index) => {
-      const product = chosen[index];
-
-      row.querySelector(".sl-info p").textContent = product
-        ? product.name + " · " + cash(product.price) + " · " + status(product)
-        : "Choose a brand to see prices";
-
-      row.querySelector(".sl-actions").innerHTML = `
-          <button
-            class="sl-primary"
-            type="button"
-            data-choose="${index}"
-          >
-            Choose Brand ↗
-          </button>
-
-          ${
-            product
-              ? `
-                <a
-                  class="sl-secondary"
-                  href="${escapeHTML(product.url)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  View Product ↗
-                </a>
-              `
-              : ""
-          }
-        `;
-    });
-
-    return box.innerHTML;
-  };
-
-  function show(index, busy = false, error = false) {
-    const key = keys[index];
-
-    openKey = key;
-
-    const selection = shopSelections();
-
-    dialog.innerHTML = `
-        <div class="retailer-dialog-inner">
-
-          <div class="retailer-dialog-header">
-            <span class="retailer-eyebrow">
-              STYLELAB / SHOPPING EDIT
-            </span>
-
-            <button
-              type="button"
-              data-retailer-close
-              class="retailer-close"
-              aria-label="Close"
-            >
-              ×
-            </button>
-          </div>
-
-          <h2
-            id="retailerChoiceTitle"
-            class="retailer-title"
-          >
-            Choose Your Brand
-          </h2>
-
-          <p class="retailer-description">
-            ${escapeHTML(PIECES[key])}
-          </p>
-
-          <div class="retailer-selection">
-            <span>
-              ${escapeHTML(SHOP_OCCASIONS[selection.occasion].name)}
-            </span>
-
-            <span>
-              ${escapeHTML(mode === "unisex" ? "Unisex" : (mode === "men" ? "Men · " : "Women · ") + SHOP_STYLES[selection.style].name)}
-            </span>
-
-            <span>
-              ${escapeHTML(SHOP_BUDGETS[selection.budget].name)}
-            </span>
-          </div>
-
-          <p role="status">
-            ${
-              busy
-                ? "Checking prices and stock…"
-                : error
-                  ? "Check failed. Showing reference information."
-                  : api
-                    ? "Select a brand or visit a product."
-                    : "Reference prices · stock not connected"
-            }
-          </p>
-
-          <div class="retailer-options">
-            ${catalog
-              .get(key)
-              .map((product, position) => {
-                const plan = best(keys, {
-                  ...locks,
-                  [key]: product,
-                });
-
-                const selected = product === chosen[index];
-
-                const sold = ["no", "gone"].includes(product.state);
-
-                return `
-                <div class="retailer-option ${selected ? "retailer-best" : ""}">
-
-                  ${
-                    selected
-                      ? `
-                        <span class="retailer-best-label">
-                          CURRENT SELECTION
-                        </span>
-                        <br>
-                      `
-                      : ""
-                  }
-
-                  <strong>
-                    ${escapeHTML(product.name)}
-                    ·
-                    ${cash(product.price)}
-                  </strong>
-
-                  <p class="retailer-description">
-                    <span class="${
-                      product.state === "yes"
-                        ? "sl-stock-yes"
-                        : sold
-                          ? "sl-stock-no"
-                          : ""
-                    }">
-                      ${escapeHTML(status(product))}
-                    </span>
-                    ·
-                    ${product.live ? "Checked price" : "Reference only"}
-                  </p>
-
-                  <p class="retailer-match">
-                    ${
-                      sold
-                        ? "Currently unavailable"
-                        : !product.price
-                          ? "Price needs verification"
-                          : plan
-                            ? "Outfit total " + cash(plan.total)
-                            : "No matching total with current selections"
-                    }
-                  </p>
-
-                  ${
-                    plan && !busy
-                      ? `
-                        <button
-                          type="button"
-                          data-pick="${position}"
-                        >
-                          ${selected ? "Keep selection" : "Select brand"}
-                        </button>
-                      `
-                      : ""
-                  }
-
-                  ${
-                    product.state !== "gone"
-                      ? `
-                        <a
-                          href="${escapeHTML(product.url)}"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          View Product ↗
-                        </a>
-                      `
-                      : ""
-                  }
-
-                </div>
-              `;
-              })
-              .join("")}
-          </div>
-
-          <button type="button" data-reset-brands>
-            Reset brand choices
-          </button>
-
-          <p class="retailer-footer">
-            Product images are styling illustrations.
-            Changing your brand may update other unlocked
-            items to keep your outfit within budget.
-            Confirm sizes and availability before purchasing.
-          </p>
-
-        </div>
-      `;
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
+    const ranges = Object.keys(SHOP_BUDGETS).filter((k) => best(keys, {}, k));
+    note.append(
+      ranges.length
+        ? "Available totals in "
+        : "No complete priced set yet. Check brands or try another look.",
+    );
+    ranges.forEach((k) =>
+      note.insertAdjacentHTML(
+        "beforeend",
+        `<button data-range="${k}">${SHOP_BUDGETS[k].name} ↗</button>`,
+      ),
+    );
   }
-
-  async function open(index) {
-    const key = keys[index];
-    const token = Symbol();
-
-    versions.set(key, token);
-
-    show(index, Boolean(api));
-
-    if (!api) return;
-
-    let failed = false;
-
-    const list = catalog.get(key);
-
-    try {
-      const response = await fetch(api + "?item=" + encodeURIComponent(key), {
-        cache: "no-store",
-        signal: AbortSignal.timeout(11000),
-      });
-
-      const values = await response.json();
-
-      if (
-        !response.ok ||
-        !Array.isArray(values) ||
-        values.length !== list.length
-      ) {
-        throw new Error("Invalid stock response");
-      }
-
-      if (versions.get(key) !== token) return;
-
-      list.forEach((product, position) => {
-        const value = values[position];
-
-        product.live = Number.isSafeInteger(value.price) && value.price > 0;
-
-        if (product.live) {
-          product.price = value.price;
-        }
-
-        product.state = ["yes", "no", "gone"].includes(value.state)
-          ? value.state
-          : "unknown";
-
-        product.time = new Date().toLocaleTimeString();
-      });
-    } catch {
-      if (versions.get(key) !== token) return;
-
-      failed = true;
-
-      list.forEach((product) => {
-        product.live = false;
-        product.time = "";
-
-        if (product.state === "yes") {
-          product.state = "unknown";
-        }
-      });
-    }
-
-    if (versions.get(key) !== token || !keys.includes(key)) {
-      return;
-    }
-
-    generateShop();
-
-    if (dialog.open && openKey === key) {
-      show(keys.indexOf(key), false, failed);
-    }
-  }
-
-  root.addEventListener("click", (event) => {
-    const range = event.target.closest("[data-range]");
-    if (range) {
-      const select = bar.querySelectorAll("select")[2];
-      select.value = range.dataset.range;
-      select.onchange();
-      return;
-    }
-    const button = event.target.closest("[data-choose]");
-
-    if (button) {
-      open(Number(button.dataset.choose));
-    }
+  if (note.textContent) note.classList.add("notice");
+  get(".sl-budget span").textContent = match
+    ? "Four pieces · " +
+      (chosen.every((p) => p.live) ? "Checked prices" : "Reference total")
+    : "Budget";
+  get(".sl-budget strong").textContent = match ? cash(match.total) : "—";
+  get(".sl-note").innerHTML =
+    "<button data-credits>AI preview ↗</button> · Similar styles. UK prices exclude delivery. Check sizing and final price with the retailer." +
+    (x.group === "unisex" ? " Mixed departments. Check the cut." : "");
+  box.querySelectorAll(".sl-row").forEach((el, i) => {
+    const p = chosen[i];
+    el.querySelector(".sl-info p").textContent = p
+      ? p.name + " · " + cash(p.price) + " · " + status(p)
+      : "Compare buying options";
+    el.querySelector(".sl-actions").innerHTML =
+      `<button class="btn dark" data-offers="${keys[i]}">Choose brand ↗</button>` +
+      (p ? link96(p) : "");
   });
+  return box.innerHTML;
+};
+function brands(k) {
+  openKey = k;
+  dialog.classList.add("compact96");
+  dialog.innerHTML = `<button class="dismiss" data-retailer-close aria-label="Close">×</button><p class="eyebrow">COMPARE BRANDS</p><h2 id="retailerChoiceTitle">${escapeHTML(PIECES[k])}</h2><p>Totals include any changes needed to meet the budget. Options without a price are hidden. Verify your size at the shop.</p>`;
+  catalog.get(k).forEach((p, i) => {
+    if (!p.price) return;
+    const exact = chosen.length
+      ? chosen.map((a, j) => (keys[j] === k ? p : a))
+      : [];
+    const same =
+      exact.length &&
+      usable(p) &&
+      best(keys, Object.fromEntries(keys.map((v, j) => [v, exact[j]])));
+    const match = same || best(keys, { ...locks, [k]: p });
+    const sizes = [
+      ...new Set(
+        (p.sizes || []).map(
+          (s) => s.size + (s.price ? " " + cash(s.price) : ""),
+        ),
+      ),
+    ].join(", ");
+    dialog.insertAdjacentHTML(
+      "beforeend",
+      `<section><div><b>${escapeHTML(p.name)} · ${cash(p.price)}</b><small>${escapeHTML(status(p))} · ${p.live ? "Checked price" : "Reference"}</small><small>${sizes ? "Reported sizes " + escapeHTML(sizes) : "Size availability unknown"}</small>${match ? "<small>Outfit " + cash(match.total) + (same ? "" : " · Other pieces may change") + "</small>" : ""}</div><div><button data-pick="${i}" ${match ? "" : "disabled"}>${chosen.includes(p) ? "Selected" : match ? "Select" : usable(p) ? "Outside budget" : "Unavailable"}</button>${p.state === "gone" ? "" : link96(p)}</div></section>`,
+    );
+  });
+  if (!dialog.open) dialog.showModal();
+}
+dialog.addEventListener("click", (e) => {
+  const i = e.target.dataset.pick;
+  if (i == null) return;
+  const p = catalog.get(openKey)[i];
+  if (!usable(p)) return;
+  locks[openKey] = p;
+  if (chosen.length) {
+    const all = Object.fromEntries(
+      keys.map((k, j) => [k, k === openKey ? p : chosen[j]]),
+    );
+    if (best(keys, all)) {
+      const before = locks;
+      locks = all;
+      paint96();
+      locks = before;
+    } else paint96();
+  } else paint96();
+  dialog.close();
+});
+function saveShop(id) {
+  const next = shopSaved.some((x) => x.id === id)
+    ? shopSaved.filter((x) => x.id !== id)
+    : [
+        ...shopSaved,
+        { id, budget: shopSelections().budget, urls: chosen.map((p) => p.url) },
+      ];
+  if (store(shopKey, next)) shopSaved = next;
+  drawSaved();
+}
+function resumeShop(id) {
+  const x = gallery.find((x) => x.id === id),
+    b = shopSaved.find((x) => x.id === id);
+  if (!x || !b) return;
+  change(x.group);
+  const values = [x.occ, b.budget, x.style];
+  groups.forEach((el, i) => {
+    el.querySelector('input[value="' + values[i] + '"]').checked = true;
+    bar.querySelectorAll("select")[i + 1].value = values[i];
+  });
+  lastSelection = [mode, x.occ, x.style, b.budget].join("|");
+  focusLook = id;
+  currentLook = x;
+  locks = {};
+  x.items.forEach((k, i) => {
+    const p = catalog.get(k).find((p) => p.url === b.urls?.[i]);
+    if (p) locks[k] = p;
+  });
+  page("shop");
+}
+root.onclick = (e) => {
+  const d = e.target.dataset;
+  if (d.suggest) {
+    const x = gallery.find((x) => x.id === d.suggest);
+    bar.querySelectorAll("select")[3].value = x.style;
+    groups[2].querySelector('input[value="' + x.style + '"]').checked = true;
+    lastSelection = [mode, x.occ, x.style, shopSelections().budget].join("|");
+    focusLook = x.id;
+    generateShop();
+  }
+  if (d.offers) brands(d.offers);
+  if (d.range) {
+    bar.querySelectorAll("select")[2].value = d.range;
+    groups[1].querySelector('input[value="' + d.range + '"]').click();
+  }
+  if ("bookmark" in d) {
+    saveShop(currentLook.id);
+    paint96();
+  }
+  if ("credits" in d) {
+    page("about");
+    $("aiNote").open = true;
+    setTimeout(() => $("aiNote").scrollIntoView({ block: "center" }), 400);
+  }
+};
 
-  dialog.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-pick]");
-
-    if (button) {
-      locks[openKey] = catalog.get(openKey)[Number(button.dataset.pick)];
-    } else if (event.target.closest("[data-reset-brands]")) {
-      locks = {};
+function windowPins() {
+  return items.filter((x) => pinned.has(x.id));
+}
+function displayPins() {
+  $("pins").innerHTML = windowPins()
+    .map((x) => `<button data-pin="${x.id}">× ${escapeHTML(x.name)}</button>`)
+    .join("");
+  $("generateBtn").textContent = pinned.size
+    ? "Regenerate look ↻"
+    : "Find my looks ↗";
+}
+function reason(x, set) {
+  if (!x.prefs) return "Open the scores below for more details.";
+  const p = x.prefs,
+    coat = set.find((y) => y.category === "outerwear");
+  return escapeHTML(
+    `At ${p.temperature}°C in ${p.condition || "dry"} conditions, ${coat ? coat.name + " adds warmth" : "this combination skips the outer layer"}. ${x.weather < 65 ? "Consider adjusting the layers. " : ""}${set[0].color} and ${set[1].color} contribute to a colour score of ${x.colour}/100. ${x.occasion >= 80 ? "A close" : "A looser"} match for ${p.occasion}.`,
+  );
+}
+document.addEventListener("click", (e) => {
+  const d = e.target.dataset;
+  if (d.resume) resumeShop(d.resume);
+  if (d.forget) saveShop(d.forget);
+  if (d.pin || d.single) {
+    const item = items.find((x) => x.id === (d.pin || d.single));
+    if (!item) return;
+    if (!visibleItems().includes(item)) change(group(item));
+    if (d.single) {
+      pinned.clear();
+      $("layer").value = "auto";
+    }
+    if (pinned.has(item.id)) pinned.delete(item.id);
+    else {
+      for (const other of windowPins())
+        if (
+          other.category === item.category ||
+          (["dress", "bottom", "top"].includes(other.category) &&
+            ["dress", "bottom", "top"].includes(item.category) &&
+            [item.category, other.category].includes("dress"))
+        )
+          pinned.delete(other.id);
+      pinned.add(item.id);
+      if (item.category === "outerwear") $("layer").value = "yes";
+    }
+    displayPins();
+    if (d.single || !$("saved").hidden) {
+      page("stylist");
+      generate();
     } else {
-      return;
+      renderResults();
+      if (pinned.size)
+        notify("Locked for the next round. Select Regenerate look.");
     }
-
-    dialog.close();
-    generateShop();
+  }
+  if (d.swap) {
+    const x = results.find((x) => x.id === d.set);
+    if (!x || pinned.has(d.swap)) return;
+    const prev = items.find((y) => y.id === d.swap);
+    const alternatives = visibleItems()
+      .filter((y) => y.category === prev.category && y.id !== prev.id)
+      .map((y) => {
+        const itemIds = x.itemIds.map((id) => (id === prev.id ? y.id : id));
+        const id = [...itemIds].sort().join("|");
+        return {
+          ...x,
+          itemIds,
+          id,
+          ...scoreSet(
+            itemIds.map((id) => items.find((z) => z.id === id)),
+            x.prefs,
+          ),
+        };
+      })
+      .filter((a) => !results.some((y) => y.id === a.id))
+      .sort((a, b) => b.total - a.total);
+    if (!alternatives.length)
+      return notify("No other pieces available in this category.");
+    results[results.indexOf(x)] = alternatives[0];
+    renderResults();
+  }
+});
+$("layer").onchange = () => {
+  if ($("layer").value === "no")
+    for (const x of windowPins())
+      if (x.category === "outerwear") pinned.delete(x.id);
+  displayPins();
+};
+$("guideBtn").onclick = () => $("guide").showModal();
+$("locate").onclick = () => {
+  const sky = $("sky");
+  const fail = () =>
+    (sky.textContent =
+      "Weather unavailable. Set temperature and conditions manually.");
+  if (!navigator.geolocation) return fail();
+  sky.textContent = "Looking up the forecast…";
+  navigator.geolocation.getCurrentPosition(
+    async ({ coords }) => {
+      try {
+        const r = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude.toFixed(2)}&longitude=${coords.longitude.toFixed(2)}&current=temperature_2m,weather_code`,
+          { signal: AbortSignal.timeout(9000) },
+        );
+        const { temperature_2m: t, weather_code: c } = (await r.json()).current;
+        if (!Number.isFinite(t) || !Number.isFinite(c)) return fail();
+        $("temperatureInput").value = Math.round(t);
+        $("weather").value =
+          (c >= 71 && c <= 77) || c === 85 || c === 86
+            ? "snow"
+            : c >= 51
+              ? "rain"
+              : c >= 2
+                ? "cloud"
+                : "dry";
+        sky.innerHTML =
+          'Updated · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather by Open-Meteo</a>';
+      } catch {
+        fail();
+      }
+    },
+    fail,
+    { timeout: 10000 },
+  );
+};
+function filterSaved() {
+  const term = $("findSaved").value.trim().toLowerCase(),
+    source = $("source").value,
+    g = $("savedGroup").value;
+  let n = 0;
+  Array.from($("savedLooksGrid").children).forEach((el, i) => {
+    const x = saved[i];
+    el.hidden =
+      source === "shop" ||
+      !el.textContent.toLowerCase().includes(term) ||
+      (g !== "all" &&
+        x.collection !== g &&
+        !x.itemIds.some((id) => group(items.find((y) => y.id === id)) === g));
+    if (!el.hidden) n++;
   });
-})();
+  $("shopLibrary").innerHTML = shopSaved
+    .map((b) => {
+      const x = gallery.find((x) => x.id === b.id);
+      if (
+        !x ||
+        source === "studio" ||
+        (g !== "all" && g !== x.group) ||
+        ![x.title, x.group, x.style, x.occ, ...x.items.map((k) => PIECES[k])]
+          .join(" ")
+          .toLowerCase()
+          .includes(term)
+      )
+        return "";
+      n++;
+      return `<article><div>${modelImage(x.file, x.frame)}</div><section><small>${labels[x.group]} / ${SHOP_BUDGETS[b.budget].name}</small><h3>${escapeHTML(x.title)}</h3><button data-resume="${x.id}">View look ↗</button><button data-forget="${x.id}">Remove</button></section></article>`;
+    })
+    .join("");
+  $("noSaved").hidden = n > 0 || (!saved.length && !shopSaved.length);
+}
+for (const k of ["findSaved", "source", "savedGroup"])
+  $(k).oninput = filterSaved;
+$("backup").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify({ version: 1, items, saved, shopSaved, mode })], {
+      type: "application/json",
+    }),
+  );
+  a.download = "StyleLab-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+};
+$("restore").onclick = () => $("restoreFile").click();
+$("restoreFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 12000000) throw Error();
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data.saved) || !Array.isArray(data.shopSaved))
+      throw Error();
+    const ids = new Set();
+    if (
+      data.version !== 1 ||
+      !Array.isArray(data.items) ||
+      !Object.hasOwn(labels, data.mode)
+    )
+      throw Error();
+    for (const t of data.items) {
+      if (typeof t.warmth !== "number" || typeof t.formality !== "number")
+        throw Error();
+      if (
+        typeof t.id !== "string" ||
+        !/^[\w-]+$/.test(t.id) ||
+        ids.has(t.id) ||
+        typeof t.name !== "string" ||
+        (t.image &&
+          !/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(
+            t.image,
+          )) ||
+        !["men", "women", "unisex"].includes(group(t))
+      )
+        throw Error();
+      for (const prop of [
+        "Category",
+        "Color",
+        "Style",
+        "Season",
+        "Warmth",
+        "Formality",
+      ])
+        if (
+          !Array.from($("item" + prop).options).some(
+            (x) => x.value === String(t[prop.toLowerCase()]),
+          )
+        )
+          throw Error();
+      ids.add(t.id);
+    }
+    for (const x of data.saved) {
+      if (
+        typeof x.id !== "string" ||
+        !Array.isArray(x.itemIds) ||
+        x.itemIds.length < 2 ||
+        !x.itemIds.every((id) => ids.has(id)) ||
+        x.itemIds.slice().sort().join("|") !== x.id ||
+        !["total", "colour", "weather", "occasion", "style"].every((k) =>
+          Number.isFinite(x[k]),
+        )
+      )
+        throw Error();
+    }
+    for (const b of data.shopSaved)
+      if (
+        typeof b.budget !== "string" ||
+        !gallery.some((x) => x.id === b.id) ||
+        !Object.hasOwn(SHOP_BUDGETS, b.budget)
+      )
+        throw Error();
+    if (
+      !confirm(
+        "Replace this wardrobe and saved looks with " +
+          ids.size +
+          " pieces from your backup? Export first to keep your current data.",
+      )
+    )
+      return;
+    const keys = [KEY, SAVED_KEY, shopKey],
+      before = keys.map((k) => localStorage.getItem(k));
+    try {
+      [data.items, data.saved, data.shopSaved].forEach((v, i) =>
+        localStorage.setItem(keys[i], JSON.stringify(v)),
+      );
+    } catch {
+      keys.forEach((k) => localStorage.removeItem(k));
+      before.forEach((v, i) => {
+        if (v !== null) localStorage.setItem(keys[i], v);
+      });
+      return notify("Not enough browser storage.");
+    }
+    items = data.items;
+    saved = data.saved;
+    shopSaved = data.shopSaved;
+    change(data.mode);
+    drawSaved();
+    notify("Backup restored.");
+  } catch {
+    notify("Please choose a valid StyleLab backup.");
+  }
+};
+function analyze(img) {
+  const canvas = document.createElement("canvas"),
+    w = (canvas.width = img.width),
+    h = (canvas.height = img.height),
+    n = w * h;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  const pixels = ctx.getImageData(0, 0, w, h),
+    a = pixels.data;
+  const rgb = (i) => [a[i * 4], a[i * 4 + 1], a[i * 4 + 2]];
+  const dist = (x, y) => x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0);
+  const corners = [0, w - 1, n - w, n - 1].map(rgb);
+  const bg = corners.find(
+    (c) => corners.filter((y) => dist(y, c) < 900).length >= 3,
+  );
+  const seen = new Uint8Array(n),
+    queue = [];
+  function visit(i) {
+    if (i >= 0 && i < n && !seen[i] && bg && dist(rgb(i), bg) < 1250) {
+      seen[i] = 1;
+      queue.push(i);
+    }
+  }
+  for (let i = 0; i < w; i++) {
+    visit(i);
+    visit(n - 1 - i);
+  }
+  for (let i = 0; i < n; i += w) {
+    visit(i);
+    visit(i + w - 1);
+  }
+  for (let j = 0; j < queue.length; j++) {
+    const i = queue[j];
+    if (i % w) visit(i - 1);
+    if (i % w < w - 1) visit(i + 1);
+    visit(i - w);
+    visit(i + w);
+  }
+  const cut = queue.length > n * 0.09 && queue.length < n * 0.95;
+  const palette = Object.entries(colours).map(([key, hex]) => [
+    key,
+    hex
+      .slice(1)
+      .match(/../g)
+      .map((x) => parseInt(x, 16)),
+  ]);
+  const counts = {};
+  let l = w,
+    r = 0,
+    t = h,
+    b = 0;
+  for (let i = 0; i < n; i++) {
+    if (cut && seen[i]) {
+      a[4 * i + 3] = 0;
+      continue;
+    }
+    const x = i % w,
+      y = Math.floor(i / w);
+    if (!cut && (x < w * 0.28 || x > w * 0.72 || y < h * 0.2 || y > h * 0.75))
+      continue;
+    l = Math.min(l, x);
+    r = Math.max(r, x);
+    t = Math.min(t, y);
+    b = Math.max(b, y);
+    if (i % 7) continue;
+    const px = rgb(i);
+    let best = Infinity,
+      color;
+    for (const [k, c] of palette) {
+      const d = dist(c, px);
+      if (d < best) {
+        best = d;
+        color = k;
+      }
+    }
+    if (
+      px[0] > px[1] * 1.45 &&
+      px[0] > px[2] * 1.2 &&
+      px[2] > px[1] * 0.85 &&
+      px[0] > 54
+    )
+      color = "red";
+    counts[color] = (counts[color] || 0) + 1;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  const ratio = (b - t) / Math.max(1, r - l);
+  const width = (y) => {
+    let count = 0;
+    for (let x = l; x <= r; x++)
+      if (!seen[Math.floor(t + (b - t) * y) * w + x]) count++;
+    return count;
+  };
+  const category = !cut
+    ? ""
+    : ratio < 0.64
+      ? "shoes"
+      : ratio > 1.38
+        ? width(0.83) > 1.28 * width(0.3)
+          ? "dress"
+          : "bottom"
+        : width(0.8) > 0.88 * width(0.28)
+          ? "outerwear"
+          : "top";
+  detected = {
+    category,
+    color: Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0],
+  };
+  clearPhoto = cut ? canvas.toDataURL("image/webp", 0.77) : originalPhoto;
+  $("cutout").disabled = !cut;
+}
+$("cutout").onchange = () => {
+  photo = $("cutout").checked ? clearPhoto : originalPhoto;
+  $("imagePreview").src = photo;
+};
+$("itemImage").onchange = (e) => {
+  batch = Array.from(e.target.files);
+  nextPhoto();
+};
+async function nextPhoto() {
+  const file = batch.shift();
+  if (!file) return;
+  const ticket = ++imageRequest;
+  $("saveItemBtn").disabled = true;
+  try {
+    const src = await makePhoto(file);
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    if (ticket !== imageRequest) return;
+    originalPhoto = src;
+    analyze(img);
+    sourceFilename = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+    if (!editing && !$("itemName").value.trim())
+      $("itemName").value = sourceFilename.slice(0, 60);
+    $("cutout").onchange();
+    $("imagePreview").hidden = false;
+    applyDetection();
+    $("batch").textContent =
+      ($("cutout").disabled
+        ? "Original background kept. "
+        : "Review the preview. ") +
+      (batch.length ? batch.length + " to review after saving." : "");
+  } catch (err) {
+    if (ticket === imageRequest)
+      $("batch").textContent =
+        err.message +
+        " " +
+        (batch.length ? "Choose the remaining files again." : "");
+  } finally {
+    if (ticket === imageRequest) $("saveItemBtn").disabled = false;
+  }
+}
 try {
   if (localStorage.getItem(KEY) === null && !items.length) {
     items = DEMO.map((x) => ({ ...x }));

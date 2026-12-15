@@ -9,8 +9,8 @@
       content="StyleLab is a digital wardrobe, personalised outfit recommendation system and curated shopping experience."
     />
     <title>StyleLab — Your Wardrobe, Your Rules</title>
-    <link rel="stylesheet" href="style.css?v=73" />
-    <script src="script.js?v=73" defer></script>
+    <link rel="stylesheet" href="style.css?v=96" />
+    <script src="script.js?v=96" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -36,8 +36,8 @@
       <section class="page" id="home">
         <div class="cover">
           <img
-            src="images/cover.jpg"
-            alt="Woman in a burgundy leather jacket on a bridge"
+            src="images/products/cover96.png"
+            alt="Two models wearing a leather jacket and a light trench coat"
             fetchpriority="high"
           />
 
@@ -50,16 +50,9 @@
             <p>Make more of what you already own.</p>
 
             <button data-page="wardrobe">Explore My Wardrobe ↗</button>
-            <button id="loadDemoBtn">Add demo wardrobe</button>
+            <button id="guideBtn">How it works ↗</button
+            ><button id="loadDemoBtn">Add demo wardrobe</button>
           </div>
-
-          <a
-            href="https://unsplash.com/photos/O-TcMh2gHbQ"
-            target="_blank"
-            rel="noopener"
-          >
-            Jahanzeb Ahsan / Unsplash ↗
-          </a>
         </div>
 
         <div class="shortcuts">
@@ -132,6 +125,14 @@
           </div>
         </div>
 
+        <div class="tools96">
+          <button id="backup">Export My Wardrobe ↓</button
+          ><button id="restore">Import My Wardrobe ↑</button
+          ><input type="file" accept=".json" id="restoreFile" hidden /><span
+            >Saved in this browser · No sign-in required</span
+          >
+        </div>
+        <p id="noPieces" hidden>No pieces match these filters.</p>
         <div class="wardrobe-grid" id="wardrobeGrid"></div>
 
         <div class="empty-state" id="wardrobeEmpty" hidden>
@@ -172,8 +173,29 @@
               <em>your look.</em>
             </h2>
 
-            <label class="field">
-              <span>Temperature (°C)</span>
+            <div id="pins"></div>
+            <button class="mini" id="locate">Use my location ↗</button>
+            <div id="sky" role="status">
+              Optional · Share approximate coordinates with Open-Meteo for
+              current conditions.
+            </div>
+            <label class="field"
+              >Weather<select id="weather">
+                <option value="dry">Dry / clear</option>
+                <option value="cloud">Cloudy</option>
+                <option value="rain">Rain</option>
+                <option value="snow">Snow</option>
+              </select></label
+            >
+            <label class="field"
+              >Outerwear<select id="layer">
+                <option value="auto">Automatic</option>
+                <option value="yes">Include a layer</option>
+                <option value="no">No outerwear</option>
+              </select></label
+            >
+            <label class="field"
+              ><span>Temperature (°C)</span>
 
               <input
                 id="temperatureInput"
@@ -387,10 +409,29 @@
             <p class="eyebrow">YOUR PERSONAL EDIT</p>
             <h1>Saved <em>Looks.</em></h1>
 
-            <p>Your favourite wardrobe combinations, all in one place.</p>
+            <p>Revisit your own outfits and shopping ideas.</p>
           </div>
         </div>
 
+        <div class="tools96">
+          <input
+            id="findSaved"
+            type="search"
+            placeholder="Search saved looks"
+            aria-label="Search saved looks"
+          /><select aria-label="Saved source" id="source">
+            <option value="all">All saved looks</option>
+            <option value="studio">My wardrobe</option>
+            <option value="shop">Shop the Look</option></select
+          ><select id="savedGroup" aria-label="Saved collection">
+            <option value="all">All collections</option>
+            <option value="women">Women</option>
+            <option value="men">Men</option>
+            <option value="unisex">Unisex</option>
+          </select>
+        </div>
+        <p id="noSaved" hidden>No results. Try another search or filter.</p>
+        <div id="shopLibrary"></div>
         <div class="outfit-results saved-grid" id="savedLooksGrid"></div>
 
         <div class="empty-state" id="savedEmpty" hidden>
@@ -409,73 +450,87 @@
       </section>
 
       <section class="page" id="about" hidden>
-        <div class="page-header">
+        <div class="manifest">
           <div>
-            <p class="eyebrow">THE THINKING BEHIND STYLELAB</p>
-            <h1>Your Style. <em>Your Rules.</em></h1>
-
+            <p class="eyebrow">STYLELAB / OUR APPROACH</p>
+            <h1>Start with<br /><em>what you own.</em></h1>
             <p>
-              Personalised technology should expand individual choice, not
-              replace it.
+              Some mornings start with one piece. A favourite shirt, perhaps, or
+              the only pair of shoes you want to walk in. Choose it first and
+              build around it.
             </p>
+            <button class="btn dark" data-page="wardrobe">
+              Choose a piece ↗
+            </button>
+          </div>
+          <figure>
+            <img
+              src="images/products/cover96.png"
+              alt="An example of layered styling"
+            />
+            <figcaption>01 / An illustrated edit · AI-generated</figcaption>
+          </figure>
+        </div>
+        <div class="method">
+          <h2>How a look comes together</h2>
+          <div>
+            <p>01 / Start in My Wardrobe</p>
+            <h3>Bring one piece.</h3>
+            Upload a photo or try the sample collection. A simple colour sample,
+            outline and words in the name suggest details. Review the
+            suggestions, particularly for prints or busy backgrounds.
+          </div>
+          <div>
+            <p>02 / Adjust the mix</p>
+            <h3>Keep what works.</h3>
+            Style Studio pairs a top and bottom or starts with a dress.
+            Temperature, colour pairs, formality and your preferred style each
+            contribute to a score. Lock a piece to keep it through the next
+            round.
+          </div>
+          <div>
+            <p>03 / Compare options</p>
+            <h3>See what changes.</h3>
+            Try the same shirt at 8°C and 22°C. A heavier layer usually scores
+            better in the cold. Scores describe a match to the settings. Your
+            own comfort has the final say.
           </div>
         </div>
-
-        <div class="about-grid">
-          <article class="about-card">
-            <span>01 / TRANSPARENCY</span>
-            <h2>Explain the recommendation.</h2>
-
-            <p>
-              StyleLab uses explicit rules for colour, comfort, occasion and
-              personal style. Scores are experimental recommendations, not
-              objective fashion judgements.
-            </p>
-          </article>
-
-          <article class="about-card">
-            <span>02 / CONTROL</span>
-            <h2>Choose your priorities.</h2>
-
-            <p>
-              Users can adjust recommendation modes, colour weighting, shopping
-              budgets and styling preferences.
-            </p>
-          </article>
-
-          <article class="about-card">
-            <span>03 / CONSCIOUS CONSUMPTION</span>
-            <h2>Use what you own first.</h2>
-
-            <p>
-              The wardrobe system encourages creativity with existing clothing
-              before introducing optional shopping inspiration.
-            </p>
-          </article>
-
-          <article class="about-card">
-            <span>04 / PRIVACY</span>
-            <h2>Your wardrobe stays yours.</h2>
-
-            <p>
-              Wardrobe information is stored in the user's browser. This
-              prototype does not require registration or cloud synchronisation.
-            </p>
-          </article>
-        </div>
-
-        <div class="about-note">
-          <h2>About the shopping experience</h2>
-
-          <p>
-            StyleLab is an educational prototype. The demo clothes and on-model
-            previews were created with generative AI. They illustrate outfits,
-            not the exact products or fit. AI also assisted with code
-            development and debugging. The cover photograph is by Jahanzeb Ahsan
-            on Unsplash. Prices are UK references excluding delivery. Opening a
-            brand list requests a stock check. Availability may vary by size and
-            retailer. Please confirm the details on the product page.
-          </p>
+        <div class="notes">
+          <h2>Behind the edit</h2>
+          <details open>
+            <summary>Where do my photos go?</summary>
+            Photos are resized on this device. Your clothes, preferences and
+            saved looks stay in browser storage on this site. No account is
+            needed. Private browsing, clearing data or changing browsers may
+            remove access. Export before switching devices. Backups include
+            personal photos and should be kept private.
+          </details>
+          <details>
+            <summary>Location and external services</summary>
+            Only the weather button requests location. Rounded coordinates go to
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener"
+              >Open-Meteo</a
+            >. You can type a temperature instead. Opening a shopping look sends
+            product identifiers to a Cloudflare Worker for retailer checks.
+            Photos are never included in those requests.
+          </details>
+          <details>
+            <summary>Prices, sizes and stock</summary>
+            We compare four-piece combinations using UK reference prices or
+            recently retrieved prices. Delivery is excluded. Stock can change.
+            Size information appears only when the retailer publishes it. Unisex
+            edits mix cuts from different departments. Check the size chart and
+            final price on the product page.
+          </details>
+          <details id="aiNote">
+            <summary>AI use and image credits</summary>
+            Generative AI helped create the cover, demo garment images and model
+            previews, and assisted with coding and debugging. The models
+            illustrate colour and silhouette. They cannot predict fit or show
+            the exact product for every brand. Studio suggestions use rules
+            running in your browser.
+          </details>
         </div>
       </section>
     </main>
@@ -509,12 +564,13 @@
           <div class="upload-box">
             <label for="itemImage">
               <span class="upload-symbol">+</span>
-              <strong>Upload a clothing photo</strong>
-              <small>JPG, PNG or WebP · Optional</small>
+              <strong>Add one or more photos</strong>
+              <small>JPG, PNG or WebP · One piece per photo</small>
             </label>
 
             <input
               type="file"
+              multiple
               id="itemImage"
               accept="image/jpeg,image/png,image/webp"
             />
@@ -546,6 +602,11 @@
             </div>
           </div>
 
+          <label class="clean"
+            ><input type="checkbox" id="cutout" checked /> Remove plain
+            background</label
+          >
+          <div id="batch" role="status"></div>
           <details class="advanced-details" id="advancedDetails">
             <summary>
               Advanced Settings
@@ -648,6 +709,22 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <dialog id="guide">
+      <form method="dialog"><button aria-label="Close guide">×</button></form>
+      <p class="eyebrow">START HERE / 01 — 03</p>
+      <h2>Three ways to start</h2>
+      <button data-page="wardrobe">
+        <b>01 &nbsp; My Wardrobe ↗</b>Add your own clothes or explore the
+        samples. Select Style This Item to build around a favourite.</button
+      ><button data-page="stylist">
+        <b>02 &nbsp; Style Studio ↗</b>Set the weather and occasion. Lock
+        pieces, swap one or save the look.</button
+      ><button data-page="shop">
+        <b>03 &nbsp; Shop the Look ↗</b>Set a total budget, browse brands and
+        follow a product link. Check fit and availability with the shop.
+      </button>
+      <p>Saved on this browser. Export from My Wardrobe to keep a copy.</p>
+    </dialog>
     <footer class="footer">
       <div>
         <strong>STYLELAB.</strong>
