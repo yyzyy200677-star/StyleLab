@@ -3905,3 +3905,461 @@ dialog.compact96::backdrop {
     width: 100%;
   }
 }
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+body select,
+#shop .editBar select,
+.collectionField select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #504438 50%),
+    linear-gradient(135deg, #504438 50%, transparent 50%);
+  background-position:
+    calc(100% - 21px) 51%,
+    calc(100% - 16px) 51%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  padding-right: 34px;
+}
+.modal-heading,
+#guide form,
+dialog.compact96 .dismiss {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: #fcfaf7;
+}
+.modal-heading {
+  background: var(--paper);
+  align-items: center;
+  padding-block: 6px;
+}
+#guide form button,
+#itemModal #closeModalBtn,
+dialog.compact96 button.dismiss {
+  display: grid;
+  place-items: center;
+  font: 32px/1 Arial;
+  border-radius: 50%;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  color: #28241f;
+  border: 1px solid #c8bcaf;
+  background: #fff;
+  cursor: pointer;
+}
+#guide form button:hover,
+#itemModal #closeModalBtn:hover,
+dialog.compact96 button.dismiss:hover {
+  background: #302820;
+  color: white;
+}
+#guide form {
+  margin-left: 12px;
+}
+body button:focus-visible,
+body select:focus-visible {
+  outline: 2px solid #755139;
+  outline-offset: -3px;
+}
+[hidden] {
+  display: none !important;
+}
+.strip,
+.smallrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.strip button,
+.reuse button,
+.pop button,
+.icons button,
+#pins button {
+  padding: 8px 12px;
+  background: white;
+  border: 1px solid #d6cbbc;
+  font: 600 13px var(--sans);
+  color: #342d26;
+  min-height: 44px;
+  cursor: pointer;
+}
+.strip button:hover,
+.reuse button:hover,
+.icons button[aria-pressed="true"],
+.pop button:hover {
+  background: #302921;
+  color: white;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hint,
+.more130,
+.reuse,
+.strip,
+.studio-panel label,
+#week130 {
+  font: 14px/1.55 var(--sans);
+  color: #574d44;
+}
+.hint {
+  margin: 10px 0 18px;
+}
+.tools130 {
+  justify-content: start;
+  margin: 15px 0;
+}
+.tools130 select,
+.reuse select,
+.pop input,
+.pop select,
+#filterBrands,
+#limit130 {
+  min-height: 44px;
+  padding: 9px 32px 9px 10px;
+  border: 1px solid #ddd3c7;
+  max-width: 100%;
+}
+#limit130 {
+  width: 105px;
+  padding-right: 6px;
+}
+#filterBrands {
+  width: 75%;
+  margin-bottom: 14px;
+}
+.reuse,
+.more130 {
+  padding: 14px 16px;
+  background: #f3eee7;
+  margin: 14px 0;
+  min-width: 0;
+}
+.reuse summary,
+.more130 summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.reuse p,
+.reuse button,
+.pop button,
+.pop p,
+.strip {
+  margin-block: 7px;
+}
+.reuse button,
+.pop button {
+  margin-right: 5px;
+}
+.pop label,
+#week130 label {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+  text-transform: capitalize;
+}
+.pop h3 {
+  margin-top: 20px;
+  text-transform: capitalize;
+}
+.outfit-piece {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.outfit-piece .zoom130 {
+  background: none;
+  border: none;
+  position: absolute;
+  inset: 2% 3% 44px;
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+  grid-template-rows: 100%;
+  grid-template-columns: 100%;
+}
+.zoom130 > * {
+  pointer-events: none;
+  max-height: 100%;
+  max-width: 100%;
+}
+.icons {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+}
+.icons button {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: 23px Arial;
+  background: #ffffffed;
+}
+.icons svg {
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+}
+.outfit-piece:first-child:nth-last-child(3) {
+  grid-row: span 2;
+  aspect-ratio: auto;
+}
+.outfit-piece:only-child {
+  grid-column: span 2;
+  max-height: 340px;
+}
+#saved .zoom130 {
+  bottom: 2%;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 75px 1fr 30px;
+  gap: 10px;
+  align-items: center;
+  text-transform: capitalize;
+}
+.meter meter {
+  width: 100%;
+}
+.outfit-info h3 {
+  font-size: clamp(20px, 1.65vw, 27px);
+}
+#stylist .studio-panel {
+  padding: 20px;
+}
+#stylist .studio-panel h2,
+#stylist .studio-panel > .eyebrow {
+  display: none;
+}
+.studio-panel .field,
+.studio-panel .collectionField {
+  margin: 10px 0;
+}
+.studio-panel .field select,
+.studio-panel .field input {
+  min-height: 42px;
+  padding-block: 8px;
+}
+.more130 label {
+  display: block;
+  margin: 8px 0;
+}
+#generateBtn {
+  position: sticky;
+  bottom: 5px;
+  z-index: 3;
+}
+.smallrow {
+  justify-content: start;
+  margin: 10px 0;
+}
+.smallrow div {
+  width: 19%;
+  height: 80px;
+  display: grid;
+  place-items: center;
+  grid-template-rows: 100%;
+}
+.choices130 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.choices130 button {
+  min-width: 0;
+}
+.choices130 button div,
+.big130 {
+  display: grid;
+  place-items: center;
+  height: 155px;
+  grid-template-rows: 100%;
+  grid-template-columns: 100%;
+}
+.big130 {
+  height: min(50vh, 420px);
+}
+.pop img,
+.pop svg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+#shop .reuse {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 18px 4%;
+  background: #faf7f3;
+}
+#shop #shopResults .sl-canvas {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  padding: 15px 0;
+  grid-template-columns: 100%;
+}
+#shop #shopResults .wear {
+  align-self: center;
+  margin: auto;
+}
+#shop .tools96 {
+  flex-wrap: wrap;
+}
+#shop .tools96 label {
+  white-space: normal;
+}
+#shop .sl-shopping {
+  min-width: 0;
+}
+#week130 select {
+  width: 100%;
+  min-width: 0;
+}
+#wardrobeGrid .wardrobe-photo {
+  cursor: zoom-in;
+}
+#outfitResults,
+.studio-main,
+#aiNote {
+  scroll-margin-top: 95px;
+}
+@media (max-width: 600px) {
+  .modal-overlay {
+    padding: 8px;
+  }
+  .modal-card {
+    padding: 16px;
+    max-height: 95dvh;
+  }
+  .modal-heading h2 {
+    font-size: 27px;
+  }
+  .tools130 {
+    gap: 4px;
+  }
+  .tools130 button {
+    padding: 8px;
+  }
+  .outfit-piece {
+    aspect-ratio: 1/1.32;
+  }
+  .pop h2 {
+    font-size: 26px;
+  }
+  .more130 {
+    grid-column: 1/-1;
+  }
+  #shop .tools96 {
+    display: flex;
+    gap: 8px;
+  }
+  #shop .tools96 span {
+    width: 100%;
+  }
+  .reuse {
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-alternative] {
+  background: transparent;
+  border: none;
+  font: 13px var(--sans);
+  color: #70553d;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 8px 0;
+}
+#stylist .outfit-piece:has(svg) {
+  aspect-ratio: 1/1.17;
+}
+#stylist .outfit-piece:first-child:nth-last-child(3) {
+  aspect-ratio: auto;
+}
+#stylist .outfit-piece:only-child {
+  aspect-ratio: 1.3;
+}
+#stylist .studio-panel {
+  align-self: start;
+}
+#guide,
+#retailerChoiceDialog,
+dialog.pop {
+  animation: none;
+  transform: none;
+}
+.tools130 button:disabled {
+  opacity: 0.55;
+}
+@media (max-width: 600px) {
+  #stylist .outfit-piece:has(svg) {
+    aspect-ratio: 1/1.35;
+  }
+  #stylist .outfit-piece:first-child:nth-last-child(3) {
+    aspect-ratio: auto;
+  }
+}
+#stylist .studio-panel {
+  gap: 10px;
+}
+#stylist .studio-panel > .field,
+#stylist .studio-panel > .collectionField {
+  margin: 2px 0;
+}
+#stylist .studio-panel #generateBtn {
+  position: static;
+}
+#stylist .more130 {
+  margin: 4px 0;
+}
+#stylist .studio-panel input[type="checkbox"] {
+  accent-color: #443728;
+}
+#stylist .studio-panel .more130 input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+#guide form button,
+.dismiss,
+#closeModalBtn {
+  touch-action: manipulation;
+}
+#guide form,
+dialog.compact96 .dismiss {
+  top: 0;
+}
+#shopResults .sl-info h4 {
+  overflow-wrap: anywhere;
+}
+#outfitResults article,
+#savedLooksGrid article {
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  #stylist .studio-panel {
+    width: 100%;
+  }
+  #stylist .studio-panel #generateBtn {
+    position: static;
+  }
+}
