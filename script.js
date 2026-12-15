@@ -1352,6 +1352,7 @@ function generateShop() {
     : "Personalised styling plan";
 
   $("shopResults").innerHTML = shoppingLookHTML(look);
+  displayStudioModel(look.file, look.frame);
 }
 
 function createRetailerDialog() {
@@ -1963,6 +1964,111 @@ const modelBounds = {
     ],
   ],
 };
+const studioSheets = new Map();
+
+function loadStudioSheet(file) {
+  if (!studioSheets.has(file)) {
+    const sheet = new Image();
+    sheet.src = "images/products/" + file + ".png";
+    studioSheets.set(file, sheet);
+  }
+  return studioSheets.get(file);
+}
+
+function smoothWeight(value, low, high) {
+  const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
+  return t * t * (3 - 2 * t);
+}
+
+async function displayStudioModel(file, frame) {
+  const stage = document.querySelector("#shopResults .wear");
+  if (!stage) return;
+  const sheet = loadStudioSheet(file);
+  try {
+    await sheet.decode();
+    if (!stage.isConnected) return;
+    const [w, h, boxes] = modelBounds[file];
+    const [left, top, right, bottom] = boxes[frame];
+    const col = frame % 4;
+    const start = Math.round(col * w / 4);
+    const width = Math.round((col + 1) * w / 4) - start;
+    const height = h / 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(sheet, start, Math.floor(frame / 4) * height, width, height,
+      0, 0, width, height);
+    const pixels = ctx.getImageData(0, 0, width, height);
+    const rgba = pixels.data;
+    const sample = (x, y) => {
+      const rgb = [0, 0, 0];
+      for (let j = 0; j < 10; j++) {
+        const offset = (y * width + x + j) * 4;
+        for (let c = 0; c < 3; c++) rgb[c] += rgba[offset + c] / 10;
+      }
+      return rgb;
+    };
+
+    for (let y = 0; y < height; y++) {
+      const a = sample(3, y);
+      const b = sample(width - 13, y);
+      const vertical = smoothWeight(Math.min(y, height - 1 - y), 0, 4);
+      for (let x = 0; x < width; x++) {
+        const offset = (y * width + x) * 4;
+        const t = x / (width - 1);
+        let contrast = 0;
+        for (let c = 0; c < 3; c++) {
+          const base = a[c] + (b[c] - a[c]) * t;
+          contrast = Math.max(contrast, Math.abs(rgba[offset + c] - base));
+        }
+        const side = smoothWeight(Math.min(x, width - 1 - x), 1, 36);
+        const tint = Math.abs((rgba[offset] - rgba[offset + 2]) -
+          ((1 - t) * (a[0] - a[2]) + t * (b[0] - b[2])));
+        const opacity = smoothWeight(Math.max(contrast, tint * 1.7), 9, 22);
+        rgba[offset + 3] = Math.round(255 * opacity * side * vertical);
+      }
+    }
+    const count = width * height;
+    const visited = new Uint8Array(count);
+    const queue = new Uint32Array(count);
+    let first = 0;
+    let last = 0;
+    function visit(i) {
+      if (i < 0 || i >= count || visited[i]) return;
+      visited[i] = 1;
+      if (rgba[i * 4 + 3] < 240) queue[last++] = i;
+    }
+    for (let i = 0; i < count; i += width) visit(i);
+    while (first < last) {
+      const i = queue[first++];
+      visit(i - 1);
+      visit(i + 1);
+      visit(i - width);
+      visit(i + width);
+    }
+    for (let i = 0; i < count; i++) {
+      if (!visited[i] && (i < width * height * 0.22 || rgba[i * 4 + 3] > 12)) rgba[i * 4 + 3] = 255;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    const scale = 600 / (bottom - top);
+    canvas.style.cssText = [
+      "position:absolute",
+      "width:" + width * scale / 320 * 100 + "%",
+      "height:" + height * scale / 660 * 100 + "%",
+      "left:" + (160 - (left + right) * scale / 2) / 320 * 100 + "%",
+      "top:" + (30 - top * scale) / 660 * 100 + "%",
+      "max-width:none"
+    ].join(";");
+    canvas.setAttribute("aria-hidden", "true");
+    stage.replaceChildren(canvas);
+    stage.classList.add("ready");
+  } catch {
+    stage.classList.add("fallback");
+    studioSheets.delete(file);
+  }
+}
+
 function modelImage(file, frame) {
   const [w, h, boxes] = modelBounds[file];
   const [left, top, right, bottom] = boxes[frame];

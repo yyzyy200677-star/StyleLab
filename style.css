@@ -3466,3 +3466,21 @@ html {
     min-height: 2.8em;
   }
 }
+
+#shop #shopResults .sl-canvas {
+  background: #e2d4c7;
+  overflow: hidden;
+}
+#shop #shopResults .wear {
+  position: relative;
+  isolation: isolate;
+}
+#shop #shopResults .wear:not(.fallback) > svg {
+  visibility: hidden;
+}
+#shop #shopResults .wear.ready::before {
+  content: "";
+  position: absolute;
+  inset: 92% 9% 1%;
+  background: radial-gradient(ellipse, #47332340, transparent 70%);
+}
