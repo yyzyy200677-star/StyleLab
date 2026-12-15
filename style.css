@@ -3147,7 +3147,7 @@ input[type="range"] {
 .editBar label {
   flex: 1 1 125px;
 }
-#shop.mens .editBar label:last-child,
+#shop.neutral .editBar label:last-child,
 #shop .shop-hero,
 #shop .shop-filters,
 #shop .results-heading,
@@ -3407,12 +3407,62 @@ input[type="range"] {
 .collectionAdd[hidden] {
   display: none;
 }
-.collectionField select,#shop .editBar select,#wardrobe .wardrobe-tools .collectionField select{
-  padding:0 10px;
-  height:46px;
-  font-family:var(--sans);
-  line-height:normal;
-  font-size:16px;
-  letter-spacing:normal;
-  text-transform:none
+.collectionField select,
+#shop .editBar select,
+#wardrobe .wardrobe-tools .collectionField select {
+  padding: 0 10px;
+  height: 46px;
+  font-family: var(--sans);
+  line-height: normal;
+  font-size: 16px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+#shop #shopResults .sl-canvas {
+  --height: clamp(540px, 72svh, 700px);
+  container-type: inline-size;
+  min-height: var(--height);
+  align-content: start;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+#shop #shopResults .wear {
+  flex: none;
+  width: min(96cqw, calc((var(--height) - 30px) * 320 / 660));
+  aspect-ratio: 320/660;
+  margin: 0 auto;
+  height: auto;
+}
+#shop #shopResults .wear svg {
+  display: block;
+}
+#shop .editBar select:focus-visible {
+  outline: 2px solid #866c52;
+  outline-offset: -2px;
+}
+@media (max-width: 800px) {
+  #shop #shopResults .sl-canvas {
+    --height: min(110vw, 58svh);
+    height: var(--height);
+    flex: none;
+    width: 100%;
+  }
+  #shop .editBar label {
+    flex: 1 1 42%;
+    min-width: 0;
+  }
+}
+@media (max-width: 800px) {
+  #shop #shopResults .shop-look-heading h3 {
+    font-size: clamp(25px, 7vw, 34px);
+    line-height: 1.15;
+  }
+  #shop #shopResults .shop-look-heading .eyebrow {
+    min-height: 2.8em;
+  }
 }

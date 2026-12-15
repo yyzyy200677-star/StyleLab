@@ -1650,16 +1650,50 @@ Navy High Tops|navy|all-season|streetwear|2|1
         : "men",
     };
   });
+const tailoring = [
+  ["Navy Blazer", "outerwear", "navy", "all-season", "classic", 3, 5],
+  ["Black Oxford Shoes", "shoes", "black", "all-season", "classic", 2, 5],
+  ["Olive Field Jacket", "outerwear", "green", "spring", "streetwear", 3, 2],
+  ["Brown Leather Jacket", "outerwear", "brown", "autumn", "streetwear", 3, 2],
+  ["White Dress Shirt", "top", "white", "all-season", "classic", 2, 5],
+  ["Burgundy Shirt", "top", "red", "autumn", "romantic", 2, 4],
+  ["Grey Wool Trousers", "bottom", "grey", "winter", "minimal", 4, 4],
+  ["Blue Jeans", "bottom", "blue", "all-season", "streetwear", 3, 2],
+  ["Cream Knit", "top", "cream", "winter", "romantic", 4, 3],
+  ["Brown Chelsea Boots", "shoes", "brown", "autumn", "classic", 3, 4],
+].map(([name, category, color, season, style, warmth, formality], i) => ({
+  id: "tailor-" + i,
+  name,
+  category,
+  color,
+  season,
+  style,
+  warmth,
+  formality,
+  demo: true,
+  image: "",
+  collection: "men",
+}));
+DEMO.push(...tailoring);
 DEMO.push(...extra.filter((x) => !DEMO.some((d) => d.id === x.id)));
 
 function group(x) {
   if (x.collection) return x.collection;
   if (x.id.startsWith("demo-")) return "women";
-  return extra.find((d) => d.id === x.id)?.collection || "unisex";
+  return DEMO.find((d) => d.id === x.id)?.collection || "unisex";
 }
 
 const original = picture;
 picture = (x) => {
+  const t = tailoring.findIndex(
+    (d) =>
+      d.id === x.id &&
+      d.name === x.name &&
+      d.color === x.color &&
+      d.category === x.category,
+  );
+  if (t >= 0 && !x.image)
+    return `<svg role="img" aria-label="${escapeHTML(x.name)}" viewBox="${(t % 5) * 400} ${Math.floor(t / 5) * 400} 400 400" overflow="hidden" style="width:90%;max-height:94%;mix-blend-mode:multiply"><image href="images/products/menswear.png" width="2000" height="800" preserveAspectRatio="none"/></svg>`;
   const i = extra.findIndex(
     (d) =>
       d.id === x.id &&
@@ -1724,7 +1758,11 @@ const bar = document.createElement("div");
 bar.className = "editBar";
 bar.innerHTML = "<h1>Shop <em>the Look</em></h1>";
 q("#shop .shop-layout").prepend(bar);
-const section = field("Shop collection", { women: "Women", men: "Men" });
+const section = field("Shop collection", {
+  women: "Women",
+  men: "Men",
+  unisex: "Unisex",
+});
 bar.append(section);
 section.lastChild.onchange = (e) => change(e.target.value);
 const groups = [...document.querySelectorAll("#shop .choice-group")];
@@ -1757,41 +1795,228 @@ const looks = [
   ["After Five", 8, 5, 10, 7],
   ["Navy Tailoring", 15, 11, 10, 14],
   ["Evening Lines", 15, 9, 10, 14],
-];
 
+  ["Ink Denim", 4, 9, 2, 3],
+  ["Seminar", 15, 5, 6, 7],
+  ["Autumn Light", 8, 5, 6, 7],
+  ["Cold Snap", 0, 5, 2, 13],
+  ["Last Train", 12, 9, 2, 13],
+  ["Dinner at Eight", 15, 5, 10, 14],
+  ["Soft Suede", 8, 11, 10, 7],
+  ["Double Layer", 4, 1, 2, 3],
+  ["Midnight", 15, 9, 2, 13],
+  ["Weekend", 12, 5, 2, 3],
+  ["Oxford", 15, 11, 6, 7],
+  ["Museum Date", 12, 11, 6, 7],
+  ["Mocha", 8, 9, 6, 7],
+  ["Botanical", 8, 11, 6, 13],
+  ["After Hours", 4, 9, 2, 13],
+  ["City Walk", 15, 5, 2, 3],
+  ["Charcoal", 12, 9, 10, 14],
+  ["Creative Office", 15, 5, 10, 3],
+  ["Boardroom", 12, 11, 10, 14],
+  ["Gallery", 8, 11, 10, 14],
+  ["Blue Velvet", 15, 9, 10, 7],
+  ["Winter Dinner", 12, 9, 10, 7],
+  ["Modern Lines", 15, 11, 10, 3],
+  ["Opening Night", 12, 5, 10, 13],
+  ["Indigo", 4, 5, 2, 3],
+  ["Off Campus", 0, 1, "university-jeans", "university-trainers"],
+  ["Dark Denim", 4, "knit", 2, "university-trainers"],
+  ["Cherry Red", "berry", 5, "university-jeans", 3],
+  ["Studio Day", 4, 5, 10, "university-trainers"],
+  ["City Layers", 12, 9, 2, 3],
+  ["Evening Edit", 15, 5, 2, 13],
+  ["Cool Contrast", 12, 5, 10, "university-trainers"],
+];
+const mensFrames = {
+  university: [8, 17, 1, 9, 10, 20, 0, 11],
+  date: [12, 16, 3, 19, 2, 21, 15, 22],
+  work: [4, 5, 18, 26, 14, 27, 23, 25],
+  formal: [7, 24, 6, 13, 28, 29, 30, 31],
+};
+const modelBounds = {
+  university: [
+    1254,
+    1254,
+    [
+      [59, 18, 251, 611],
+      [70, 17, 248, 609],
+      [74, 15, 237, 610],
+      [72, 17, 244, 610],
+      [72, 16, 242, 617],
+      [60, 15, 248, 615],
+      [57, 16, 236, 617],
+      [61, 15, 251, 616],
+    ],
+  ],
+  date: [
+    1254,
+    1254,
+    [
+      [83, 13, 239, 600],
+      [56, 14, 255, 600],
+      [60, 11, 248, 608],
+      [62, 6, 248, 596],
+      [89, 15, 242, 610],
+      [72, 14, 231, 612],
+      [50, 13, 264, 610],
+      [51, 13, 241, 614],
+    ],
+  ],
+  work: [
+    1254,
+    1254,
+    [
+      [85, 15, 247, 608],
+      [80, 13, 247, 607],
+      [69, 14, 252, 608],
+      [81, 15, 250, 608],
+      [95, 11, 247, 613],
+      [78, 11, 239, 613],
+      [77, 11, 248, 617],
+      [86, 12, 256, 618],
+    ],
+  ],
+  formal: [
+    1254,
+    1254,
+    [
+      [58, 6, 250, 616],
+      [62, 8, 253, 619],
+      [59, 7, 246, 619],
+      [63, 6, 260, 616],
+      [61, 6, 254, 621],
+      [62, 7, 260, 623],
+      [47, 6, 266, 621],
+      [53, 6, 252, 619],
+    ],
+  ],
+  men: [
+    1254,
+    1254,
+    [
+      [49, 16, 260, 599],
+      [55, 13, 247, 597],
+      [57, 12, 248, 599],
+      [59, 12, 253, 600],
+      [57, 14, 256, 608],
+      [50, 12, 249, 609],
+      [60, 10, 247, 609],
+      [63, 8, 254, 609],
+    ],
+  ],
+  "mens-a": [
+    1254,
+    1254,
+    [
+      [67, 16, 250, 605],
+      [66, 16, 244, 606],
+      [63, 16, 249, 606],
+      [60, 17, 258, 606],
+      [68, 16, 249, 607],
+      [66, 16, 245, 607],
+      [61, 15, 252, 607],
+      [62, 16, 252, 606],
+    ],
+  ],
+  "mens-b": [
+    1254,
+    1254,
+    [
+      [72, 14, 248, 609],
+      [65, 16, 250, 606],
+      [69, 16, 243, 608],
+      [68, 15, 252, 607],
+      [66, 15, 252, 608],
+      [66, 15, 248, 609],
+      [65, 15, 248, 609],
+      [69, 15, 249, 608],
+    ],
+  ],
+  "mens-c": [
+    1254,
+    1254,
+    [
+      [68, 20, 250, 609],
+      [67, 25, 242, 609],
+      [66, 22, 247, 609],
+      [68, 23, 249, 609],
+      [69, 20, 245, 613],
+      [66, 21, 247, 613],
+      [68, 22, 245, 612],
+      [67, 23, 248, 614],
+    ],
+  ],
+  unisex: [
+    1254,
+    1254,
+    [
+      [71, 30, 245, 605],
+      [57, 19, 254, 604],
+      [70, 29, 248, 606],
+      [65, 20, 255, 605],
+      [71, 20, 251, 609],
+      [63, 27, 243, 607],
+      [68, 15, 246, 611],
+      [65, 28, 246, 609],
+    ],
+  ],
+};
+function modelImage(file, frame) {
+  const [w, h, boxes] = modelBounds[file];
+  const [left, top, right, bottom] = boxes[frame];
+  const scale = 600 / (bottom - top);
+  const col = frame % 4,
+    row = Math.floor(frame / 4);
+  const x = Math.round((col * w) / 4),
+    y = (row * h) / 2;
+  const width = Math.round(((col + 1) * w) / 4) - x;
+  return `<svg width="100%" height="100%" viewBox="0 0 320 660" aria-hidden="true"><svg x="${160 - ((left + right) * scale) / 2}" y="${30 - top * scale}" width="${width * scale}" height="${(h * scale) / 2}" viewBox="${x} ${y} ${width} ${h / 2}" overflow="hidden"><image href="images/products/${file}.png" width="${w}" height="${h}"/></svg></svg>`;
+}
 function createShoppingLook(selection) {
   const { occasion, style, budget } = selection;
-  const men = mode === "men";
-  const filter = [men, occasion, style].join("|");
+  const filter = [mode, occasion, style].join("|");
   if (filter !== lastSelection) {
     secondLook = false;
     lastSelection = filter;
   }
   const index = Number(secondLook);
-  const frame =
-    (men
-      ? Object.keys(SHOP_OCCASIONS).indexOf(occasion)
-      : Object.keys(SHOP_STYLES).indexOf(style)) *
-      2 +
-    index;
-  const [title, ...ids] = looks[frame];
-  const selected = men
-    ? { title, items: ids.map((i) => "m" + i) }
-    : LOOKS[occasion][style][index];
-  const thumbs = [13, 2, 9, 16, 12, 3, 8, 17, 14, 7, 10, 5, 15, 18, null, null];
+  const slot = Object.keys(SHOP_STYLES).indexOf(style) * 2 + index;
+  let file = occasion,
+    frame = slot,
+    selected = LOOKS[occasion][style][index];
+  if (mode === "men" || mode === "unisex") {
+    const n =
+      mode === "men"
+        ? mensFrames[occasion][slot]
+        : 32 + 2 * Object.keys(SHOP_OCCASIONS).indexOf(occasion) + index;
+    const [title, ...ids] = looks[n];
+    file = ["men", "mens-a", "mens-b", "mens-c", "unisex"][Math.floor(n / 8)];
+    frame = n % 8;
+    selected = {
+      title,
+      items: ids.map((i) => (typeof i === "number" ? "m" + i : i)),
+    };
+  }
+  const thumbs = [13, 2, 9, 16, 12, 3, 8, 17, 14, 7, 10, 5, 15, 18]
+    .map((i) => extra[i])
+    .concat(tailoring[1], tailoring[0]);
   return {
     title: selected.title,
     frame,
-    file: men ? "men" : occasion,
+    file,
     occasion: SHOP_OCCASIONS[occasion],
-    style: men ? { name: "Menswear" } : SHOP_STYLES[style],
+    style: {
+      name:
+        mode === "unisex"
+          ? "Unisex"
+          : (mode === "men" ? "Men · " : "Women · ") + SHOP_STYLES[style].name,
+    },
     budget: SHOP_BUDGETS[budget],
     products: selected.items.map((id, i) => {
-      const demo = men ? extra[thumbs[ids[i]]] : null;
-      const thumb = men
-        ? demo
-          ? picture(demo)
-          : `<span class="typeOnly">${i === 0 ? "Jacket" : "Shoes"}</span>`
+      const thumb = /^m[0-9]+$/.test(id)
+        ? picture(thumbs[Number(id.slice(1))])
         : `<img src="images/products/${id}.png" alt="${escapeHTML(PIECES[id])}">`;
       return { key: id, category: SHOP_CATEGORIES[i], name: PIECES[id], thumb };
     }),
@@ -1800,7 +2025,7 @@ function createShoppingLook(selection) {
 
 function shoppingLookHTML(look) {
   const { frame, file } = look;
-  const pos = ((frame % 4) * 100) / 3 + "% " + (frame < 4 ? 0 : 100) + "%";
+
   return `
  <article class="shop-look">
  <div class="shop-look-heading">
@@ -1812,7 +2037,7 @@ function shoppingLookHTML(look) {
  </div>
  </div>
  <div class="sl-canvas">
- <div class="wear" role="img" aria-label="${escapeHTML(look.products.map((p) => p.name).join(", "))}" style="background-image:url(images/products/${file}.png);background-position:${pos}"></div>
+ <div class="wear" role="img" aria-label="${escapeHTML(look.products.map((p) => p.name).join(", "))}">${modelImage(file, frame)}</div>
  <small>AI styling preview · Products may vary</small>
  </div>
  <div class="sl-shopping">
@@ -1839,7 +2064,8 @@ function change(value) {
   } catch {}
   picks.forEach((s) => (s.value = mode));
   const men = mode === "men";
-  section.lastChild.value = men ? "men" : "women";
+  section.lastChild.value = mode === "all" ? "women" : mode;
+  $("shop").classList.toggle("neutral", mode === "unisex");
   $("shop").classList.toggle("mens", men);
   secondLook = false;
   resetResults();
@@ -2067,6 +2293,9 @@ ruby H22.99:1291726004 N52:sv020783/y37584 A0:public-desire/public-desire-tatti-
       }
     }
     get(".sl-note").textContent =
+      (mode === "unisex"
+        ? "Unisex styling uses pieces from different collections. Check each retailer’s size guide. "
+        : "") +
       "Illustrations show similar styles. UK reference prices exclude delivery. Stock can vary by size. " +
       (api
         ? "Stock is requested when you open the brand list."
@@ -2168,7 +2397,7 @@ ruby H22.99:1291726004 N52:sv020783/y37584 A0:public-desire/public-desire-tatti-
             </span>
 
             <span>
-              ${escapeHTML(mode === "men" ? "Menswear" : SHOP_STYLES[selection.style].name)}
+              ${escapeHTML(mode === "unisex" ? "Unisex" : (mode === "men" ? "Men · " : "Women · ") + SHOP_STYLES[selection.style].name)}
             </span>
 
             <span>
