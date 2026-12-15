@@ -4413,21 +4413,46 @@ $("restoreOne").onclick = () => {
     drawSaved();
   }
 };
+function tile132(y, action, label) {
+  return `<button class="pick132" ${action}><span class="pic132">${picture(y)}</span><b>${esc(y.name)}</b><span>${label}</span></button>`;
+}
 $("insights").onclick = () => {
-  const pool = visibleItems().filter((x) => !x.demo),
-    used = pool.filter((x) => saved.some((y) => y.itemIds.includes(x.id)));
-  const fresh = pool.find((x) => !used.includes(x));
-  const distribution = (k) =>
-    [...new Set(pool.map((x) => x[k]))]
-      .map((t) => esc(t) + " × " + pool.filter((x) => x[k] === t).length)
-      .join(" · ");
+  const own = visibleItems().filter((y) => !y.demo);
+  const pool = own.length ? own : visibleItems().filter((y) => y.demo);
+  const unused = pool.filter(
+    (y) => !saved.some((s) => s.itemIds?.includes(y.id)),
+  );
+  const source = unused.length ? unused : pool;
+  const starters = [
+    ...new Set(
+      [
+        ...["top", "bottom", "shoes"].map((c) =>
+          source.find((y) => y.category === c),
+        ),
+        ...source,
+      ].filter(Boolean),
+    ),
+  ].slice(0, 3);
   show(
-    "Wear more, buy less",
-    pool.length
-      ? `<p>${used.length} of your ${pool.length} pieces appear in saved looks. Demo items are excluded.</p><progress value="${used.length}" max="${pool.length}"></progress>${["category", "color", "season"].map((k) => `<h3>${k === "color" ? "Colour" : k}</h3><p>${distribution(k)}</p>`).join("")}${fresh ? `<button data-single="${fresh.id}">Style ${esc(fresh.name)} ↗</button>` : "Every piece has a saved look."}`
-      : "Add a piece of your own to see insights for this collection.",
+    "Wardrobe insights",
+    `<div class="review132">
+${own.length ? `<p>${own.length - unused.length} of your ${own.length} items in this collection appear in saved outfits.</p><progress max="${own.length}" value="${own.length - unused.length}"></progress>` : `<p>You haven’t added clothes to this collection yet. Add an item or try styling one of the samples below.</p>`}
+<button class="primary132" data-add132>＋ Add clothing</button>
+${
+  starters.length
+    ? `<h3>${own.length ? (unused.length ? "Not in a saved outfit yet" : "Style a favourite again") : "Try a sample item"}</h3><p>Pick one item to keep. Style Studio will suggest the rest.</p>
+<div class="grid132">${starters.map((y) => tile132(y, `data-single="${esc(y.id)}"`, "Style this ↗")).join("")}</div>`
+    : ""
+}
+</div>`,
   );
 };
+pop.addEventListener("click", (e) => {
+  if (e.target.closest("[data-add132]")) {
+    pop.close();
+    modal();
+  }
+});
 $("reset130").onclick = () => {
   show(
     "Manage this browser",
@@ -4541,53 +4566,98 @@ function personalMatch(x, i, demo = false) {
     )
     .sort((a, b) => Number(b.color === color) - Number(a.color === color));
 }
-function reusePanel(box, x, match) {
-  const mine = x.items.map((k, i) => personalMatch(x, i));
-  const demo = !mine.some((a) => a.length);
-  const choices = demo
-    ? x.items.map((k, i) => personalMatch(x, i, true))
-    : mine;
+function alternatives132(x) {
+  const own = x.items.map((k, i) => personalMatch(x, i));
+  const demo = !own.some((a) => a.length);
+  const choices = demo ? x.items.map((k, i) => personalMatch(x, i, true)) : own;
   const used = choices.map((a, i) => a.find((y) => reuse[x.id + i] === y.id));
-  const amount = chosen.reduce((n, p, i) => n + (used[i] ? p.price : 0), 0);
-  const cap = Math.min(
-    shopSelections().budget === "custom" ? customCap * 100 : Infinity,
-    { under100: 10000, "100to250": 25000, "250to500": 50000 }[
-      shopSelections().budget
-    ] || Infinity,
-  );
-  const due = (match?.total || 0) - amount;
-  if (match && amount && !demo) {
+  return { demo, choices, used };
+}
+function reusePanel(box, x, match) {
+  const { demo, choices, used } = alternatives132(x);
+  const amount = chosen.reduce((sum, p, i) => sum + (used[i] ? p.price : 0), 0);
+  const count = used.filter(Boolean).length;
+  const due = match ? match.total - amount : 0;
+  if (match && count && !demo) {
     box.querySelector(".sl-budget strong").textContent = money(due / 100);
     box.querySelector(".sl-budget span").textContent =
       "Estimated spend after reuse";
+    box.querySelectorAll(".sl-row").forEach((el, i) => {
+      if (!used[i]) return;
+      el.querySelector(".sl-thumb").innerHTML = picture(used[i]);
+      el.querySelector("h4").textContent = used[i].name;
+      el.querySelector(".sl-info p").textContent = "From my wardrobe · £0";
+      el.querySelector(".sl-actions").innerHTML =
+        `<button data-back130="${i}">Use shop item</button>`;
+    });
   }
-  box.querySelectorAll(".sl-row").forEach((el, i) => {
-    if (!used[i] || demo) return;
-    el.querySelector(".sl-thumb").innerHTML = picture(used[i]);
-    el.querySelector("h4").textContent = used[i].name;
-    el.querySelector(".sl-info p").textContent = "From my wardrobe · £0";
-    el.querySelector(".sl-actions").innerHTML =
-      `<button data-back130="${i}">Use shop item</button>`;
-  });
+  const cards = choices
+    .map((a, i) => {
+      if (!a.length) return "";
+      const y = used[i] || a[0];
+      return `<article class="option132 ${used[i] ? "active132" : ""}"><small>${esc(x.products[i].category)}</small><span class="pic132">${picture(y)}</span><b>${esc(y.name)}</b><span>${y.name === x.products[i].name ? "Same style in " + (demo ? "sample wardrobe" : "your wardrobe") : "Instead of " + esc(x.products[i].name)}</span>
+<button class="primary132" data-use132="${i}" aria-pressed="${!!used[i]}">${used[i] ? "✓ Undo swap" : demo ? "Try sample" : "Use mine"}${match && !used[i] ? " <span>−" + cash(chosen[i].price) + "</span>" : ""}</button>
+${a.length > 1 ? `<button class="more132" data-more132="${i}">See ${a.length - 1} more</button>` : ""}</article>`;
+    })
+    .join("");
   box.querySelector(".sl-budget").insertAdjacentHTML(
     "afterend",
-    `<details class="reuse" ${used.some(Boolean) ? "open" : ""}><summary>Wear more, buy less · ${demo ? "Try a sample" : "Choose from my wardrobe"}</summary>
-<p>${demo ? "Add your own clothes to use them here. Try the demo below without changing your total." : "Your clothing in each category, closest colour first. The model shows the original outfit."}</p>
-${choices.map((a, i) => (!a.length ? "" : `<label class="substitute">${esc(x.products[i].name)}<select data-replace="${i}"><option value="">Keep shop item</option>${a.map((y) => `<option value="${y.id}" ${used[i] === y ? "selected" : ""}>${esc(y.name)} · ${esc(y.color)}</option>`).join("")}</select></label>`)).join("")}
-<p>${!match ? "Select a priced look to see the difference." : demo ? (amount ? "Demo only · You would spend " + money(due / 100) + " instead of " + cash(match.total) : "") : amount ? "Estimated reduction " + cash(amount) : ""} ${match && !demo && Number.isFinite(cap) ? " · Remaining budget " + money((cap - due) / 100) : ""}</p>
-<button data-action="add">Add my clothing ＋</button></details>`,
+    `
+<details class="reuse rewear132" ${count ? "open" : ""}><summary><span>Wear more, buy less</span><span>${demo ? "Try a sample wardrobe" : "Use my clothes"}</span></summary>
+<p>${demo ? "Sample clothes only. Try a swap to see how much less you could spend. Your shopping total stays the same." : "Choose clothes you own to take those purchases off your total. The model shows the original outfit."}</p>
+<div class="offers132">${cards}</div>
+<div class="math132" role="status">${match ? `<div><small>Full outfit</small><b>${cash(match.total)}</b></div><div><small>${demo ? "Sample reduction" : "Items replaced"} · ${count}</small><b>−${money(amount / 100)}</b></div><div><small>${demo ? "Example spend" : "Left to buy"} · ${4 - count}</small><b>${money(due / 100)}</b></div>` : "Choose a budget with a priced outfit to calculate your total."}</div>
+${
+  match && count
+    ? `<p>${
+        count === 4
+          ? "All four items covered."
+          : (demo ? "In this example you’d buy " : "Still to buy · ") +
+            x.products
+              .filter((p, i) => !used[i])
+              .map((p) => esc(p.name))
+              .join(", ")
+      }</p>`
+    : ""
+}
+<button class="more132" data-action="add">＋ Add my clothes</button>
+${count ? '<button class="more132" data-clear132>Reset swaps</button>' : ""}
+</details>`,
   );
 }
-root.addEventListener("change", (e) => {
-  const i = e.target.dataset.replace;
-  if (i === undefined) return;
-  reuse[currentLook.id + i] = e.target.value;
+function swap132(i, y) {
+  reuse[currentLook.id + i] = y?.id;
   paint96();
-  const panel = root.querySelector(".reuse");
-  panel.open = true;
-  panel
-    .querySelector('[data-replace="' + i + '"]')
-    ?.focus({ preventScroll: true });
+  const area = root.querySelector(".rewear132");
+  area.open = true;
+  area.querySelector(`[data-use132="${i}"]`)?.focus({ preventScroll: true });
+  area.querySelector(".math132").scrollIntoView({ block: "nearest" });
+}
+root.addEventListener("click", (e) => {
+  const d = e.target.closest("button")?.dataset;
+  if (!d) return;
+  if ("clear132" in d) {
+    currentLook.items.forEach((k, i) => delete reuse[currentLook.id + i]);
+    paint96();
+    return;
+  }
+  if (!("use132" in d || "more132" in d)) return;
+  const i = Number(d.use132 ?? d.more132);
+  const { choices, used, demo } = alternatives132(currentLook);
+  if ("use132" in d) return swap132(i, used[i] ? null : choices[i][0]);
+  const selected = used[i] || choices[i][0];
+  show(
+    "Choose a replacement",
+    `<div class="review132"><p>${demo ? "Sample wardrobe" : "Your wardrobe"} · Replace ${esc(currentLook.products[i].name)}. Select a photo to apply it.</p><div class="grid132">${choices[i].map((y, j) => (y === selected ? "" : tile132(y, `data-slot132="${i}" data-item132="${j}"`, "Use this item"))).join("")}</div></div>`,
+  );
+});
+pop.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-slot132]");
+  if (!b) return;
+  const i = Number(b.dataset.slot132);
+  const y = alternatives132(currentLook).choices[i][Number(b.dataset.item132)];
+  pop.close();
+  if (y) swap132(i, y);
 });
 $("shopLibrary").insertAdjacentHTML(
   "beforebegin",
