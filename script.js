@@ -556,8 +556,8 @@ function makePhoto(file) {
 }
 
 function resetResults() {
-  past = [];
-  future = [];
+  previousSwap = null;
+
   pinned.clear();
   displayPins();
   results = [];
@@ -989,7 +989,7 @@ function generate(quiet = false) {
   }
 
   clearTimeout(waitInput);
-  if (quiet !== true) saveRound();
+  previousSwap = null;
   round++;
   results = assemble(preferences);
 
@@ -1109,7 +1109,13 @@ const SHOP_STYLES = {
   },
 };
 
+let customCap = 0;
 const SHOP_BUDGETS = {
+  custom: {
+    get name() {
+      return "Up to " + money(customCap);
+    },
+  },
   under100: {
     name: "Under £100",
     prices: [27, 18, 29, 24],
@@ -1403,6 +1409,10 @@ function shopSelections() {
 
 function generateShop() {
   const selection = shopSelections();
+  capField.hidden = selection.budget !== "custom";
+  budgetSelect.querySelector('[value="custom"]').textContent = capField.hidden
+    ? "Custom amount…"
+    : SHOP_BUDGETS.custom.name;
   const look = createShoppingLook(selection);
 
   $("shopResultType").textContent = look.featured
@@ -3068,6 +3078,7 @@ function usable(product) {
 
 function best(itemKeys, forced, range = shopSelections().budget) {
   const limits = {
+    custom: [0, Infinity],
     under100: [0, 10000],
     "100to250": [10000, 25000],
     "250to500": [25000, 50000],
@@ -3075,7 +3086,7 @@ function best(itemKeys, forced, range = shopSelections().budget) {
   };
 
   const [low, high] = limits[range];
-  const cap = +$("limit130").value * 100 || Infinity;
+  const cap = range === "custom" ? Math.round(customCap * 100) : Infinity;
 
   let combinations = [[]];
 
@@ -3212,8 +3223,11 @@ function requestStock(force = false) {
 }
 $("refresh96").onclick = () => requestStock(true);
 function paint96() {
+  const expanded = root.querySelector(".reuse")?.open;
   const stage = root.querySelector(".sl-canvas");
   root.innerHTML = shoppingLookHTML(currentLook);
+  if (expanded && root.querySelector(".reuse"))
+    root.querySelector(".reuse").open = true;
   if (stage?.querySelector(".ready"))
     root.querySelector(".sl-canvas").replaceWith(stage);
   else displayStudioModel(currentLook.file, currentLook.frame);
@@ -3254,7 +3268,9 @@ shoppingLookHTML = function (x) {
           other.id +
           '">View a matched look ↗</button>',
       );
-    const ranges = Object.keys(SHOP_BUDGETS).filter((k) => best(keys, {}, k));
+    const ranges = Object.keys(SHOP_BUDGETS).filter(
+      (k) => k !== "custom" && best(keys, {}, k),
+    );
     note.append(
       ranges.length
         ? "Available totals in "
@@ -3277,10 +3293,6 @@ shoppingLookHTML = function (x) {
     "<button data-credits>AI preview ↗</button> · Similar styles. UK prices exclude delivery. Check sizing and final price with the retailer." +
     (x.group === "unisex" ? " Mixed departments. Check the cut." : "");
   box.querySelectorAll(".sl-row").forEach((el, i) => {
-    el.querySelector(".sl-info").insertAdjacentHTML(
-      "beforeend",
-      `<button data-alternative="${keys[i]}">Other looks ↻</button>`,
-    );
     const p = chosen[i];
     el.querySelector(".sl-info p").textContent = p
       ? p.name + " · " + cash(p.price) + " · " + status(p)
@@ -3295,7 +3307,7 @@ shoppingLookHTML = function (x) {
 function brands(k) {
   openKey = k;
   dialog.classList.add("compact96");
-  dialog.innerHTML = `<button class="dismiss" data-retailer-close aria-label="Close">×</button><p class="eyebrow">COMPARE BRANDS</p><h2 id="retailerChoiceTitle">${escapeHTML(PIECES[k])}</h2><p>Totals include any changes needed to meet the budget. Options without a price are hidden. Verify your size at the shop.</p>`;
+  dialog.innerHTML = `<button class="dismiss" data-retailer-close aria-label="Close">×</button><p class="eyebrow">COMPARE BRANDS</p><h2 id="retailerChoiceTitle">${escapeHTML(PIECES[k])}</h2><p>The budget covers all four items. You can bookmark any item without changing the outfit. Check your size at the shop.</p>`;
   catalog.get(k).forEach((p, i) => {
     if (!p.price || ["no", "gone"].includes(p.state)) return;
     const exact = chosen.length
@@ -3315,7 +3327,7 @@ function brands(k) {
     ].join(", ");
     dialog.insertAdjacentHTML(
       "beforeend",
-      `<section><div><b>${escapeHTML(p.name)} · ${cash(p.price)}</b><small>${escapeHTML(status(p))} · ${p.live ? "Checked price" : "Reference"}</small><small>${sizes ? "Reported sizes " + escapeHTML(sizes) : "Size availability unknown"}</small>${match ? "<small>Outfit " + cash(match.total) + (same ? "" : " · Other pieces may change") + "</small>" : ""}</div><div><button data-pick="${i}" ${match ? "" : "disabled"}>${chosen.includes(p) ? "Selected" : match ? "Select" : usable(p) ? "Outside budget" : "Unavailable"}</button>${link96(p)}<button data-shortlist="${esc(p.url)}">${memo.list?.includes(p.url) ? "✓ Listed" : "+ List"}</button></div></section>`,
+      `<section><div><b>${escapeHTML(p.name)} · ${cash(p.price)}</b><small>${escapeHTML(status(p))} · ${p.live ? "Checked price" : "Reference"}</small><small>${sizes ? "Reported sizes " + escapeHTML(sizes) : "Size availability unknown"}</small>${match ? "<small>Outfit " + cash(match.total) + (same ? "" : " · Other pieces may change") + "</small>" : ""}</div><div><button data-pick="${i}" ${match ? "" : "disabled"}>${chosen.includes(p) ? "Selected" : match ? "Select" : usable(p) ? "Outfit outside budget" : "Unavailable"}</button>${link96(p)}<button data-shortlist="${esc(p.url)}">${memo.list?.includes(p.url) ? "✓ On shopping list" : "+ Shopping list"}</button></div></section>`,
     );
   });
   brandFilter();
@@ -3348,7 +3360,12 @@ function saveShop(id) {
     ? shopSaved.filter((x) => x.id !== id)
     : [
         ...shopSaved,
-        { id, budget: shopSelections().budget, urls: chosen.map((p) => p.url) },
+        {
+          id,
+          budget: shopSelections().budget,
+          cap: customCap,
+          urls: chosen.map((p) => p.url),
+        },
       ];
   if (store(shopKey, next)) shopSaved = next;
   drawSaved();
@@ -3357,6 +3374,7 @@ function resumeShop(id) {
   const x = gallery.find((x) => x.id === id),
     b = shopSaved.find((x) => x.id === id);
   if (!x || !b) return;
+  if (b.budget === "custom") customCap = b.cap;
   change(x.group);
   const values = [x.occ, b.budget, x.style];
   groups.forEach((el, i) => {
@@ -3430,8 +3448,8 @@ document.addEventListener("click", (e) => {
     if (!visibleItems().includes(item)) change(group(item));
     if (d.single) {
       pop.close();
-      past = [];
-      future = [];
+      previousSwap = null;
+
       results = [];
       if (item.demo) $("personal").checked = false;
       panel.querySelectorAll("[data-skip]").forEach((c) => (c.checked = false));
@@ -3499,11 +3517,24 @@ document.addEventListener("click", (e) => {
         "</div>",
     );
     const pick = (n) => {
-      saveRound();
+      previousSwap = results.slice();
       results[base] = alternatives[n];
       pop.close();
       renderResults();
-      notify("Piece changed. Undo is available.");
+      notify("Piece changed.");
+      const undo = document.createElement("button");
+      undo.textContent = "Undo swap";
+      undo.onclick = () => {
+        if (previousSwap) {
+          results = previousSwap;
+          previousSwap = null;
+          renderResults();
+          notify("Original piece restored.");
+        }
+      };
+      $("toast").append(undo);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("toast").classList.remove("show"), 6500);
     };
     $("lucky").onclick = () =>
       pick(Math.floor(Math.random() * alternatives.length));
@@ -3584,7 +3615,7 @@ function filterSaved() {
       )
         return "";
       n++;
-      return `<article><div>${modelImage(x.file, x.frame)}</div><section><small>${labels[x.group]} / ${SHOP_BUDGETS[b.budget].name}</small><h3>${escapeHTML(x.title)}</h3><button data-resume="${x.id}">View look ↗</button><button data-forget="${x.id}">Remove</button></section></article>`;
+      return `<article><div>${modelImage(x.file, x.frame)}</div><section><small>${labels[x.group]} / ${b.budget === "custom" ? "Up to " + money(b.cap) : SHOP_BUDGETS[b.budget].name}</small><h3>${escapeHTML(x.title)}</h3><button data-resume="${x.id}">View look ↗</button><button data-forget="${x.id}">Remove</button></section></article>`;
     })
     .join("");
   $("noSaved").hidden = n > 0 || (!saved.length && !shopSaved.length);
@@ -3670,7 +3701,8 @@ $("restoreFile").onchange = async (e) => {
       if (
         typeof b.budget !== "string" ||
         !gallery.some((x) => x.id === b.id) ||
-        !Object.hasOwn(SHOP_BUDGETS, b.budget)
+        !Object.hasOwn(SHOP_BUDGETS, b.budget) ||
+        (b.budget === "custom" && (!Number.isFinite(b.cap) || b.cap <= 0))
       )
         throw Error();
     if (
@@ -4125,31 +4157,14 @@ function learning(p) {
     x.itemIds.reduce((n, id) => n + bad[id], 0) +
     (memo.votes?.[x.id] ? (memo.votes[x.id] === "Like" ? 4 : -20) : 0);
 }
-let past = [],
-  future = [],
+let previousSwap = null,
   undoRemoval;
-const saveRound = () => {
-  if (results.length) {
-    past = [...past.slice(-8), results.slice()];
-    future = [];
-  }
-};
-function step(back) {
-  const a = back ? past : future,
-    b = back ? future : past;
-  if (!a.length) return;
-  b.push(results.slice());
-  results = a.pop();
-  renderResults();
-}
 function updateBar() {
   $("resultsCount").textContent = results.length + " looks";
-  $("undoLook").disabled = $("compareLook").disabled = !past.length;
-  $("redoLook").disabled = !future.length;
 }
 function syncStudio() {
-  past = [];
-  future = [];
+  previousSwap = null;
+
   results = [];
   generate(true);
 }
@@ -4261,7 +4276,7 @@ function manual() {
     const itemIds = [a, b, d, c, s].filter(Boolean),
       prefs = preferencesNow(),
       id = [...itemIds].sort().join("|");
-    saveRound();
+    previousSwap = null;
     results = [
       {
         title: $("customTitle").value.trim(),
@@ -4321,30 +4336,9 @@ panel.addEventListener("input", (e) => {
 });
 $("outfitResults").insertAdjacentHTML(
   "beforebegin",
-  '<div class="strip tools130"><button id="manual">Build your own ＋</button><button id="undoLook">Undo</button><button id="redoLook">Redo</button><button id="compareLook">Compare</button></div><p class="hint">Lock a piece for the next round or tap ↻ to choose a replacement.</p>',
+  '<div class="strip tools130"><button id="manual">Build your own ＋</button></div><p class="hint">Lock a piece for the next round or tap ↻ to choose a replacement.</p>',
 );
 $("manual").onclick = manual;
-$("undoLook").onclick = () => step(true);
-$("redoLook").onclick = () => step(false);
-$("compareLook").onclick = () =>
-  show(
-    "Before & after",
-    [past.at(-1), results]
-      .map(
-        (a, i) =>
-          `<b>${i ? "Now" : "Before"}</b>${a
-            .map(
-              (x) =>
-                `<div class="smallrow">${x.itemIds
-                  .map(findPiece)
-                  .filter(Boolean)
-                  .map((y) => `<div>${picture(y)}</div>`)
-                  .join("")}${x.total}/100</div>`,
-            )
-            .join("")}`,
-      )
-      .join(""),
-  );
 updateBar();
 document.addEventListener("click", (e) => {
   const d = e.target.closest("button")?.dataset;
@@ -4394,6 +4388,16 @@ $("wardrobeGrid").insertAdjacentHTML(
   `<div class="strip tools130"><select id="origin130" aria-label="Piece source"><option value="all">All pieces</option><option value="mine">My pieces</option><option value="demo">Demo only</option></select><button id="insights">Wardrobe insights ↗</button><button id="reset130">Manage data</button><button id="restoreOne" hidden>Undo removal</button></div>`,
 );
 $("origin130").onchange = drawWardrobe;
+const controls = $("origin130").parentElement;
+controls.classList.add("aligned");
+const files = q("#wardrobe .tools96");
+const menu = document.createElement("details");
+menu.className = "fileMenu";
+menu.innerHTML = "<summary>Backup & settings</summary>";
+controls.append(menu);
+menu.append(files);
+files.append($("reset130"));
+
 $("restoreOne").onclick = () => {
   if (!undoRemoval) return;
   const [y, looks] = undoRemoval;
@@ -4476,83 +4480,42 @@ $("wardrobeGrid").addEventListener("click", (e) => {
     );
   }
 });
-$("manual").insertAdjacentHTML(
-  "afterend",
-  '<button id="modes130">Compare modes</button>',
-);
-$("modes130").onclick = () => {
-  if (!results.length) return notify("Generate a look first.");
-  const p = preferencesNow();
-  const scores = ["balanced", "comfort", "style"].map((m, i) => {
-    const winner = results
-      .map((x) => {
-        const a = x.itemIds.map(findPiece);
-        return { a, ...scoreSet(a, { ...p, mode: m }) };
-      })
-      .sort((a, b) => b.total - a.total)[0];
-    return `<h3>${["Balanced", "Comfort first", "Style first"][i]} · ${winner.total}</h3><div class="smallrow">${winner.a.map((y) => `<div>${picture(y)}</div>`).join("")}</div><small>${esc(winner.a.map((y) => y.name).join(" · "))}</small>`;
-  });
+const budgetSelect = bar.querySelectorAll("select")[2];
+const capField = document.createElement("button");
+capField.className = "editAmount";
+capField.textContent = "Edit amount";
+capField.hidden = true;
+budgetSelect.parentElement.after(capField);
+options96.prepend(capField);
+function pickCap() {
   show(
-    "Same looks, different priorities",
-    "<p>The highest scoring current look for each set of weights. Feedback is excluded here.</p>" +
-      scores.join(""),
+    "Set your budget",
+    `<form id="amountForm"><label>Maximum for the whole outfit (£)<input type="number" inputmode="decimal" id="maxAmount" required min="0.01" max="99999" step="0.01" placeholder="e.g. 160" value="${customCap || ""}"></label><p>Any four-piece look up to this amount, before delivery.</p><button type="submit">Apply budget</button></form>`,
   );
-};
-root.addEventListener("click", (e) => {
-  const k = e.target.dataset.alternative;
-  if (!k) return;
-  const i = keys.indexOf(k);
-  const options = gallery
-    .filter(
-      (y) =>
-        y.group === currentLook.group &&
-        y.occ === currentLook.occ &&
-        y.items[i] !== k,
-    )
-    .map((y) => ({
-      y,
-      n: y.items.filter((a, j) => a === keys[j]).length,
-      price: best(y.items, {})?.total,
-    }))
-    .sort((a, b) => b.n - a.n || Number(!!b.price) - Number(!!a.price));
-  show(
-    "Try a different " + ["layer", "top", "bottom", "shoe"][i],
-    "<p>Only looks with matching model previews are shown. Other pieces may change.</p>" +
-      (options
-        .map(
-          ({ y, n, price }) =>
-            `<button data-altlook="${y.id}">${esc(PIECES[y.items[i]])} · ${n} pieces retained · ${price ? cash(price) : "Check budget"}</button>`,
-        )
-        .join("") || "No other preview for this occasion."),
-  );
-  pop.querySelectorAll("[data-altlook]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        pop.close();
-        const x = gallery.find((y) => y.id === b.dataset.altlook);
-        bar.querySelectorAll("select")[3].value = x.style;
-        groups[2].querySelector('input[value="' + x.style + '"]').checked =
-          true;
-        lastSelection = [mode, x.occ, x.style, shopSelections().budget].join(
-          "|",
-        );
-        focusLook = x.id;
-        generateShop();
-      }),
-  );
-});
-
-options96.insertAdjacentHTML(
-  "beforeend",
-  '<label>Price cap £ <input id="limit130" type="number" min="1" placeholder="Optional"></label>',
-);
-$("limit130").onchange = () => {
-  if (+$("limit130").value <= 0) $("limit130").value = "";
-  strict.onchange();
+  $("maxAmount").focus();
+  $("amountForm").onsubmit = (e) => {
+    e.preventDefault();
+    customCap = Number($("maxAmount").value);
+    pop.close();
+    budgetSelect.value = "custom";
+    groups[1].querySelector('[value="custom"]').checked = true;
+    lastSelection = "";
+    generateShop();
+  };
+}
+capField.onclick = pickCap;
+budgetSelect.onchange = () => {
+  if (budgetSelect.value === "custom") {
+    budgetSelect.value = shopSelections().budget;
+    pickCap();
+  } else
+    groups[1]
+      .querySelector('input[value="' + budgetSelect.value + '"]')
+      .click();
 };
 let reuse = {};
 const shopPool = () => [...catalog.values()].flat();
-function personalMatch(x, i) {
+function personalMatch(x, i, demo = false) {
   const name = x.products[i].name.toLowerCase(),
     category = ["outerwear", "top", "bottom", "shoes"][i];
   const tone = $("itemColor").querySelectorAll("option");
@@ -4569,49 +4532,66 @@ function personalMatch(x, i) {
       denim: "blue",
       blush: "pink",
     }).find(([k]) => name.includes(k))?.[1];
-  return items.filter(
-    (y) =>
-      !y.demo &&
-      y.category === category &&
-      color === y.color &&
-      (group(y) === x.group || group(y) === "unisex" || x.group === "unisex"),
-  );
+  return items
+    .filter(
+      (y) =>
+        !!y.demo === demo &&
+        y.category === category &&
+        (group(y) === x.group || group(y) === "unisex" || x.group === "unisex"),
+    )
+    .sort((a, b) => Number(b.color === color) - Number(a.color === color));
 }
 function reusePanel(box, x, match) {
-  const choices = x.items.map((k, i) => personalMatch(x, i));
+  const mine = x.items.map((k, i) => personalMatch(x, i));
+  const demo = !mine.some((a) => a.length);
+  const choices = demo
+    ? x.items.map((k, i) => personalMatch(x, i, true))
+    : mine;
   const used = choices.map((a, i) => a.find((y) => reuse[x.id + i] === y.id));
   const amount = chosen.reduce((n, p, i) => n + (used[i] ? p.price : 0), 0);
   const cap = Math.min(
-    +$("limit130").value * 100 || Infinity,
+    shopSelections().budget === "custom" ? customCap * 100 : Infinity,
     { under100: 10000, "100to250": 25000, "250to500": 50000 }[
       shopSelections().budget
     ] || Infinity,
   );
   const due = (match?.total || 0) - amount;
-  if (match && amount) {
+  if (match && amount && !demo) {
     box.querySelector(".sl-budget strong").textContent = money(due / 100);
     box.querySelector(".sl-budget span").textContent =
       "Estimated spend after reuse";
   }
   box.querySelectorAll(".sl-row").forEach((el, i) => {
-    if (!used[i]) return;
+    if (!used[i] || demo) return;
     el.querySelector(".sl-thumb").innerHTML = picture(used[i]);
     el.querySelector("h4").textContent = used[i].name;
     el.querySelector(".sl-info p").textContent = "From my wardrobe · £0";
     el.querySelector(".sl-actions").innerHTML =
-      `<button data-back130="${i}">Undo</button>`;
+      `<button data-back130="${i}">Use shop item</button>`;
   });
   box.querySelector(".sl-budget").insertAdjacentHTML(
     "afterend",
-    `<details class="reuse" ${used.some(Boolean) ? "open" : ""}><summary>Wear more, buy less · ${choices.filter((a) => a.length).length} possible matches ${amount ? " · " + cash(amount) + " less" : ""}</summary>
-<p>${choices.some((a) => a.length) ? "Similar by colour and category. The model shows the original look." : "No same-colour pieces in your personal collection yet."} ${match && Number.isFinite(cap) ? "Remaining budget " + money((cap - due) / 100) : ""}</p>
-${choices.map((a, i) => a.map((y) => `<button data-use="${y.id}" data-slot="${i}">${used[i] === y ? "✓ " : "Use "}${esc(y.name)}</button><button data-single="${y.id}">Style mine ↗</button>`).join("")).join("")}
-<button data-page="wardrobe">Visit wardrobe ↗</button></details>`,
+    `<details class="reuse" ${used.some(Boolean) ? "open" : ""}><summary>Wear more, buy less · ${demo ? "Try a sample" : "Choose from my wardrobe"}</summary>
+<p>${demo ? "Add your own clothes to use them here. Try the demo below without changing your total." : "Your clothing in each category, closest colour first. The model shows the original outfit."}</p>
+${choices.map((a, i) => (!a.length ? "" : `<label class="substitute">${esc(x.products[i].name)}<select data-replace="${i}"><option value="">Keep shop item</option>${a.map((y) => `<option value="${y.id}" ${used[i] === y ? "selected" : ""}>${esc(y.name)} · ${esc(y.color)}</option>`).join("")}</select></label>`)).join("")}
+<p>${!match ? "Select a priced look to see the difference." : demo ? (amount ? "Demo only · You would spend " + money(due / 100) + " instead of " + cash(match.total) : "") : amount ? "Estimated reduction " + cash(amount) : ""} ${match && !demo && Number.isFinite(cap) ? " · Remaining budget " + money((cap - due) / 100) : ""}</p>
+<button data-action="add">Add my clothing ＋</button></details>`,
   );
 }
+root.addEventListener("change", (e) => {
+  const i = e.target.dataset.replace;
+  if (i === undefined) return;
+  reuse[currentLook.id + i] = e.target.value;
+  paint96();
+  const panel = root.querySelector(".reuse");
+  panel.open = true;
+  panel
+    .querySelector('[data-replace="' + i + '"]')
+    ?.focus({ preventScroll: true });
+});
 $("shopLibrary").insertAdjacentHTML(
   "beforebegin",
-  '<details class="reuse"><summary id="listTitle">Shopping list</summary><div id="list130"></div></details><details class="reuse"><summary>Plan my week</summary><div id="week130"></div></details>',
+  '<details class="reuse"><summary id="listTitle">Shopping list</summary><div id="list130"></div></details><details class="reuse"><summary>Plan my week</summary><p>Choose a saved outfit for each day. Your choices stay in this browser until you change them.</p><div id="week130"></div></details>',
 );
 function planner() {
   const all = [
@@ -4621,6 +4601,7 @@ function planner() {
     ]),
     ...shopSaved.map((x) => [x.id, gallery.find((y) => y.id === x.id)?.title]),
   ];
+  $("week130").parentElement.hidden = !all.length;
   $("week130").innerHTML = all.length
     ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         .map(
@@ -4636,6 +4617,7 @@ function planner() {
   const list = [...new Set(memo.list || [])]
     .map((url) => shopPool().find((p) => p.url === url))
     .filter(Boolean);
+  $("listTitle").parentElement.hidden = !list.length;
   $("listTitle").textContent = "Shopping list · " + list.length;
   $("list130").innerHTML =
     list
@@ -4660,10 +4642,10 @@ document.addEventListener("click", (e) => {
   if (d.shortlist) {
     refreshList(d.shortlist);
     e.target.textContent = memo.list.includes(d.shortlist)
-      ? "✓ Listed"
-      : "+ List";
+      ? "✓ On shopping list"
+      : "+ Shopping list";
   }
-  if (d.use || d.back130) {
+  if (d.back130) {
     reuse[currentLook.id + (d.slot ?? d.back130)] = d.use;
     paint96();
   }

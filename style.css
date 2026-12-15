@@ -4363,3 +4363,178 @@ dialog.compact96 .dismiss {
     position: static;
   }
 }
+#wardrobe .aligned,
+#saved > .reuse,
+#saved > .tools96 {
+  margin: 0 clamp(22px, 6vw, 95px) 24px;
+  width: auto;
+}
+#wardrobe .aligned {
+  display: flex;
+  align-items: center;
+  gap: 10px 16px;
+}
+#wardrobe .wardrobe-tools {
+  margin-bottom: 20px;
+}
+#wardrobe .aligned select,
+#wardrobe .aligned > button,
+.fileMenu summary {
+  background-color: transparent;
+  border: 0;
+  border-bottom: 1px solid #b5a28d;
+  color: #43382f;
+  font: 500 14px var(--sans);
+  cursor: pointer;
+  padding: 12px 4px;
+  min-height: 44px;
+}
+.fileMenu {
+  margin-left: auto;
+}
+.fileMenu[open] {
+  flex-basis: 100%;
+}
+.fileMenu .tools96 {
+  width: 100%;
+  margin: 14px 0;
+}
+#wardrobe .aligned > button:hover {
+  background: #eee6dc;
+}
+#wardrobe .aligned select {
+  padding-right: 42px;
+}
+#saved > .reuse {
+  border: 1px solid #e0d7ca;
+  background: #fff;
+  padding: 18px;
+}
+#saved > .tools96 {
+  padding-top: 20px;
+}
+#saved #week130 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+}
+#saved #week130 label {
+  min-width: 0;
+}
+#saved #week130 select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+#saved .saved-grid:empty,
+#shopLibrary:empty {
+  display: none;
+}
+#saved #savedEmpty {
+  margin-block: 24px;
+}
+#shop .reuse .substitute {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+.substitute select {
+  min-width: 0;
+  width: 100%;
+}
+#shop .reuse {
+  overflow-wrap: anywhere;
+}
+#shop .tools96 {
+  align-items: center;
+}
+#shop .editAmount {
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#about .notes h2 {
+  grid-row: 1;
+  grid-column: 1;
+}
+#about .notes details {
+  grid-column: 2;
+  min-width: 0;
+}
+#about .notes details:first-of-type {
+  grid-row: 1;
+}
+#about .notes summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.notes summary::-webkit-details-marker {
+  display: none;
+}
+.notes summary:after {
+  content: "+";
+  font: 24px var(--sans);
+}
+.notes details[open] summary:after {
+  content: "−";
+}
+#toast.show {
+  pointer-events: auto;
+  max-width: 95vw;
+  width: max-content;
+}
+#toast button {
+  border: 0;
+  background: transparent;
+  color: white;
+  padding: 10px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#toast:not(.show) {
+  visibility: hidden;
+}
+#retailerChoiceDialog [data-shortlist] {
+  font-size: 13px;
+  white-space: normal;
+}
+#retailerChoiceDialog [data-pick] {
+  white-space: normal;
+}
+#retailerChoiceDialog section > div:last-child {
+  max-width: 165px;
+}
+@media (max-width: 800px) {
+  #about .notes h2,
+  #about .notes details,
+  #about .notes details:first-of-type {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  #shop .reuse .substitute {
+    grid-template-columns: 1fr;
+  }
+  #wardrobe .aligned {
+    gap: 8px;
+  }
+  .fileMenu {
+    margin-left: 0;
+  }
+  #retailerChoiceDialog section > div:last-child {
+    max-width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  #wardrobe .aligned,
+  #saved > .reuse,
+  #saved > .tools96 {
+    margin-inline: 18px;
+  }
+}
