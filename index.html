@@ -9,8 +9,8 @@
       content="StyleLab is a digital wardrobe, personalised outfit recommendation system and curated shopping experience."
     />
     <title>StyleLab — Your Wardrobe, Your Rules</title>
-    <link rel="stylesheet" href="style.css?v=132" />
-    <script src="script.js?v=132" defer></script>
+    <link rel="stylesheet" href="style.css?v=133" />
+    <script src="script.js?v=133" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -18,13 +18,16 @@
         STYLE<span>LAB</span><i>.</i>
       </button>
 
-      <nav class="navigation" aria-label="Main navigation">
+      <button id="nav133" aria-expanded="false" aria-controls="links133">
+        Menu
+      </button>
+      <nav id="links133" class="navigation" aria-label="Main navigation">
         <button class="nav-link active" data-page="home">Home</button>
         <button class="nav-link" data-page="wardrobe">My Wardrobe</button>
         <button class="nav-link" data-page="stylist">Style Studio</button>
         <button class="nav-link" data-page="shop">Shop the Look</button>
         <button class="nav-link" data-page="saved">
-          Saved Looks <span id="savedCount"></span>
+          Saved <span id="savedCount"></span>
         </button>
         <button class="nav-link" data-page="about">Our Approach</button>
       </nav>
@@ -41,6 +44,7 @@
             fetchpriority="high"
           />
 
+          <div id="art133" aria-hidden="true"></div>
           <div class="intro">
             <h1>
               Your wardrobe.<br />
@@ -79,8 +83,6 @@
             <h1>My <em>Wardrobe.</em></h1>
             <p>Everything you own, ready for a new combination.</p>
           </div>
-
-          <button class="btn dark" data-action="add">+ Add Clothing</button>
         </div>
 
         <div class="wardrobe-tools">
@@ -262,7 +264,8 @@
             </button>
 
             <p class="fine-print">
-              Recommendations are based on your existing clothing.
+              Suggestions may include samples. Choose “My own pieces only” to
+              exclude them.
             </p>
           </aside>
 
@@ -411,7 +414,7 @@
         <div class="page-header">
           <div>
             <p class="eyebrow">YOUR PERSONAL EDIT</p>
-            <h1>Saved <em>Looks.</em></h1>
+            <h1>Saved <em>items.</em></h1>
 
             <p>Revisit your own outfits and shopping ideas.</p>
           </div>
@@ -542,12 +545,9 @@
             adjustments.
           </details>
           <details id="aiNote">
-            <summary>Image credits &amp; AI disclosure</summary>
-            Generative AI helped create the cover, wardrobe photograph, demo
-            garment images and model previews, and assisted with coding and
-            debugging. The models illustrate colour and silhouette. They cannot
-            predict fit or show the exact product for every brand. Studio
-            suggestions use rules running in your browser.
+            <summary>Model previews</summary>
+            AI-generated models illustrate the outfits. Actual garments and fit
+            may vary.
           </details>
         </div>
       </section>
@@ -741,7 +741,8 @@
         pieces, swap one or save the look.</button
       ><button data-page="shop">
         <b>03 &nbsp; Shop the Look ↗</b>Set a total budget, browse brands and
-        follow a product link. Check fit and availability with the shop.
+        save individual products under Saved → Shopping list. Check sizes at the
+        shop.
       </button>
       <p>Saved on this browser. Export from My Wardrobe to keep a copy.</p>
     </dialog>

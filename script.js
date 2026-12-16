@@ -153,6 +153,7 @@ function notify(message) {
 
 function page(name) {
   if (!$(name)) return;
+  menu133(false);
   $("guide").close();
   pop.close();
   if (name === "stylist" && !results.length) syncStudio();
@@ -172,7 +173,7 @@ function page(name) {
 
   window.scrollTo({
     top: 0,
-    behavior: "smooth",
+    behavior: "instant",
   });
 }
 
@@ -237,7 +238,31 @@ function drawWardrobe() {
   $("wardrobeEmpty").hidden = items.length > 0;
   $("noPieces").hidden = !items.length || !!filtered.length;
 
+  const order = $("sort133").value;
+  filtered.sort((a, b) =>
+    order === "name"
+      ? a.name.localeCompare(b.name)
+      : order === "colour"
+        ? a.color.localeCompare(b.color)
+        : Number(!!a.demo) - Number(!!b.demo),
+  );
+  if (order === "new")
+    filtered.splice(
+      0,
+      filtered.length,
+      ...filtered.filter((y) => !y.demo).reverse(),
+      ...filtered.filter((y) => y.demo),
+    );
+  $("more133").hidden = filtered.length <= limit133;
+  $("more133").textContent =
+    "Show more · " + Math.max(0, filtered.length - limit133) + " left";
+  $("mix133").textContent =
+    filtered.filter((y) => !y.demo).length +
+    " personal · " +
+    filtered.filter((y) => y.demo).length +
+    " sample";
   $("wardrobeGrid").innerHTML = filtered
+    .slice(0, limit133)
     .map(
       (item) => `
     <article class="wardrobe-card">
@@ -422,6 +447,8 @@ function applyDetection() {
 }
 
 function modal(item = null) {
+  pop.close();
+  menu133(false);
   $("itemForm").reset();
   batch = [];
   detected = null;
@@ -763,7 +790,7 @@ function scoreSet(set, preferences) {
     clothing.reduce((sum, item) => sum + item.warmth, 0) / clothing.length +
     (clothing.some((item) => item.category === "outerwear") ? 0.7 : 0);
 
-  const weather = Math.max(
+  const baseWeather = Math.max(
     0,
     100 -
       Math.abs(
@@ -780,6 +807,7 @@ function scoreSet(set, preferences) {
         24,
   );
 
+  const weather = Math.max(0, baseWeather - climate133(set, preferences));
   const formality =
     {
       casual: 2,
@@ -928,7 +956,10 @@ function assemble(preferences) {
       if (chosen.includes(option)) continue;
       const rating =
         option.rank -
-        option.itemIds.reduce((n, k) => n + 4 * (frequency.get(k) || 0), 0);
+        option.itemIds.reduce(
+          (n, k) => n + (pinned.has(k) ? 0 : 9) * (frequency.get(k) || 0),
+          0,
+        );
       if (rating > highest) {
         highest = rating;
         pick = option;
@@ -992,6 +1023,11 @@ function generate(quiet = false) {
   previousSwap = null;
   round++;
   results = assemble(preferences);
+  recent133 = [
+    ...new Map(
+      [...results.slice(0, 2), ...recent133].map((x) => [x.id, x]),
+    ).values(),
+  ].slice(0, 10);
 
   $("resultsCount").textContent = `${results.length} suggested looks`;
 
@@ -1008,16 +1044,15 @@ function generate(quiet = false) {
 }
 
 function updateSavedCount() {
-  $("savedCount").textContent =
-    saved.length + shopSaved.length
-      ? `(${saved.length + shopSaved.length})`
-      : "";
+  const n = saved.length + shopSaved.length + new Set(memo.list || []).size;
+  $("savedCount").textContent = n ? "(" + n + ")" : "";
 }
 
 function toggleSaved(id) {
   const outfit =
     results.find((look) => look.id === id) ||
-    saved.find((look) => look.id === id);
+    saved.find((look) => look.id === id) ||
+    recent133.find((x) => x.id === id);
 
   if (!outfit) return;
 
@@ -1470,6 +1505,7 @@ document.addEventListener("click", (event) => {
   const navigation = event.target.closest("[data-page]");
 
   if (navigation) {
+    menu133(false);
     page(navigation.dataset.page);
     return;
   }
@@ -1506,7 +1542,11 @@ document.addEventListener("click", (event) => {
   const nextLook = event.target.closest("[data-next-look]");
 
   if (nextLook) {
-    shopIndex++;
+    shopIndex =
+      (shopIndex +
+        currentLook.count +
+        (nextLook.hasAttribute("data-prev") ? -1 : 1)) %
+      currentLook.count;
     focusLook = "";
 
     generateShop();
@@ -2278,6 +2318,7 @@ function createShoppingLook({ occasion, style, budget }) {
     (x) => x.occ === occasion && (mode === "all" || mode === x.group),
   );
   const exact = pool.filter((x) => x.style === style);
+  if (occasion === "formal") exact.sort((a, b) => formal133(b) - formal133(a));
   const good = exact.filter((x) => best(x.items, {}));
   let list = good.length
     ? [...good, ...exact.filter((x) => !good.includes(x))]
@@ -2291,6 +2332,7 @@ function createShoppingLook({ occasion, style, budget }) {
   if (currentLook?.id !== x.id) locks = {};
   currentLook = {
     ...x,
+    count: list.length,
     position: "Look " + (list.indexOf(x) + 1) + " of " + list.length,
     alternative: x.style !== style,
     occasion: SHOP_OCCASIONS[occasion],
@@ -2322,7 +2364,7 @@ function shoppingLookHTML(look) {
  <h3 aria-live="polite">${escapeHTML(look.title)}</h3>
  <div class="look-switch">
  <span>${look.position} <button data-bookmark>${shopSaved.some((x) => x.id === look.id) ? "♥ Saved" : "♡ Save"}</button></span>
- <button type="button" data-next-look>Next look →</button>
+ <button type="button" data-next-look data-prev>← Previous</button><button type="button" data-next-look>Next look →</button>
  </div>
  </div>
  <div class="sl-canvas">
@@ -2348,6 +2390,8 @@ function shoppingLookHTML(look) {
 }
 function change(value) {
   mode = value;
+  limit133 = 24;
+  cover133(value);
   try {
     localStorage.setItem(key, mode);
   } catch {}
@@ -2452,6 +2496,170 @@ for (const row of data.trim().split("\n")) {
 }
 
 for (const [key, name, price, url] of [
+  [
+    "m17",
+    "Trendy Jacket",
+    13200,
+    "https://www.trendyjacket.co.uk/products/mens-chocolate-brown-leather-jacket",
+  ],
+  [
+    "m17",
+    "House of Leather",
+    12900,
+    "https://houseofleatheruk.com/collections/mens-leather-outerwear/products/mens-classic-leather-biker-style-jacket-ethan-brown?oldvariant=31925923971190&variant=31925924003958",
+  ],
+  [
+    "m18",
+    "Tailor Store",
+    9295,
+    "https://www.tailorstore.com/uk/en/our-dress-shirts/all-shirts/white-formal-shirt",
+  ],
+  ["m20", "Tu · Argos", 1120, "https://www.argos.co.uk/product/tuc144564809"],
+  [
+    "m20",
+    "Charles Tyrwhitt",
+    19000,
+    "https://www.charlestyrwhitt.com/uk/italian-suit-trousers-%E2%80%93-grey/SUL0412GRY.html",
+  ],
+  [
+    "m22",
+    "Sartorial",
+    1999,
+    "https://sartorialshoes.com/collections/mens-crew-neck-jumpers/products/men-s-pure-cotton-cream-crew-neck-jumper",
+  ],
+  [
+    "m22",
+    "River Island",
+    1400,
+    "https://www.riverisland.com/p/cream-slim-fit-textured-embroidered-jumper-373630",
+  ],
+  [
+    "m23",
+    "Sartorial",
+    10999,
+    "https://sartorialshoes.com/collections/chelsea/products/men-s-brown-grain-leather-lightweight-chunky-sole-chelsea-boots",
+  ],
+  [
+    "m23",
+    "Threadbare",
+    6000,
+    "https://threadbare.com/products/threadbare-mens-brown-chelsea-boots-tbmj11563b",
+  ],
+  [
+    "m24",
+    "Finisterre",
+    10000,
+    "https://finisterre.com/products/mens-organic-cotton-warran-heavy-weight-sweatshirt-forest-green",
+  ],
+  [
+    "m26",
+    "Far Afield",
+    8000,
+    "https://farafieldclothing.com/products/fundamentals-breton-stripe-tshirt-sand",
+  ],
+  ["m26", "FatFace", 2950, "https://www.fatface.com/style/su655866/k90372"],
+  [
+    "m27",
+    "JACK1T",
+    2760,
+    "https://jack1t.com/collections/mens-sale/products/mens-olive-cargo-shorts-nova-dusty-olive",
+  ],
+  [
+    "m27",
+    "Weird Fish",
+    6000,
+    "https://www.weirdfish.co.uk/p/offers/mens-offers/i/rigney-cargo-shorts-dark-olive-202723",
+  ],
+  [
+    "knit",
+    "YAS · ASOS",
+    2400,
+    "https://www.asos.com/yas/yas-sleeveless-cami-knit-top-in-black-black/prd/206634052",
+  ],
+  [
+    "knit",
+    "TK Maxx",
+    1699,
+    "https://www.tkmaxx.com/uk/en/women/clothing/tops/black-racer-back-knit-top/p/53060049",
+  ],
+  [
+    "berry",
+    "3rd Street",
+    5000,
+    "https://3rdstreetuk.com/collections/womens-bomber-jackets/products/womens-leather-oversized-funnel-neck-bomber-jacket-saskia-burgundy",
+  ],
+  [
+    "m11",
+    "Tailor Store",
+    7900,
+    "https://www.tailorstore.com/uk/en/our-dress-shirts/all-shirts/light-blue-oxford-shirt",
+  ],
+  [
+    "m15",
+    "Harrington Oxford",
+    7195,
+    "https://harringtonoxford.co.uk/collections/jackets/products/tailored-smart-blazer-men-navy",
+  ],
+  [
+    "m14",
+    "Charles Tyrwhitt",
+    14900,
+    "https://www.charlestyrwhitt.com/uk/leather-oxford-shoes---black/SHC0246BLK10R.html?marketing=true&marketingCode=gbpdefault",
+  ],
+  [
+    "silver",
+    "4th & Reckless",
+    3800,
+    "https://4thandreckless.com/products/silver-satin-maxi-skirt-dara?variant=41378127216753",
+  ],
+  [
+    "silver",
+    "Needs No Label",
+    5000,
+    "https://www.needsnolabel.com/collections/skirts/products/silver-satin-maxi-skirt",
+  ],
+  [
+    "formal-heels",
+    "Dune London",
+    7100,
+    "https://www.dunelondon.com/charming-embellished-court-shoes-black-0094503940029786.html?geCountry=GB",
+  ],
+  [
+    "m31",
+    "Reebok",
+    9000,
+    "https://www.reebok.eu/en-gb/products/classic-leathleteer-mens-trainers-100279150-279150?variant=58180157800796",
+  ],
+  [
+    "formal-trousers",
+    "River Island",
+    3600,
+    "https://www.riverisland.com/p/black-soft-touch-wide-leg-trousers-952452",
+  ],
+  [
+    "formal-trousers",
+    "River Island",
+    4600,
+    "https://www.riverisland.com/p/black-belted-wide-leg-trousers-947189",
+  ],
+  [
+    "flats",
+    "schuh",
+    2499,
+    "https://www.schuh.co.uk/womens/schuh-lisbeth-crochet-ballerina-pale-pink-flat-shoes/1364773370/",
+  ],
+  [
+    "formal-heels",
+    "Clarks",
+    6500,
+    "https://www.clarks.com/en-gb/zarey-bella/26327285-p",
+  ],
+  [
+    "m30",
+    "Giesto (mac coat) · Debenhams",
+    7036,
+    "https://www.debenhams.com/product/giesto-men-s-single-breasted-mac-coat_p-35eaa574-4ce7-4c6c-b042-70cd1bcf6766",
+  ],
   [
     "m0",
     "Primark",
@@ -3070,6 +3278,7 @@ function status(product) {
 
 function usable(product) {
   return (
+    (!avoid133 || brand133(product) !== avoid133) &&
     (!strict.checked || product.state === "yes") &&
     product.price > 0 &&
     !["no", "gone"].includes(product.state)
@@ -3110,6 +3319,7 @@ function best(itemKeys, forced, range = shopSelections().budget) {
 
       const score =
         confirmed * 20 +
+        set.filter((v) => brand133(v) === prefer133).length * 4 +
         diversity +
         (currentLook?.group === "unisex"
           ? set.filter((p) => p.name.includes("Unisex")).length * 3
@@ -3261,6 +3471,18 @@ shoppingLookHTML = function (x) {
         (mode === "all" || y.group === x.group) &&
         best(y.items, {}),
     );
+    const cheapest = keys
+      .map((k) =>
+        Math.min(
+          ...catalog
+            .get(k)
+            .filter(usable)
+            .map((p) => p.price),
+        ),
+      )
+      .reduce((a, b) => a + b, 0);
+    if (Number.isFinite(cheapest))
+      note.append("Lowest available reference total " + cash(cheapest) + ". ");
     if (other)
       note.insertAdjacentHTML(
         "beforeend",
@@ -3274,7 +3496,9 @@ shoppingLookHTML = function (x) {
     note.append(
       ranges.length
         ? "Available totals in "
-        : "No complete priced set yet. Check brands or try another look.",
+        : strict.checked
+          ? "No complete outfit with confirmed stock. Turn off Only confirmed stock to see reference prices."
+          : "No complete priced set yet. Check brands or try another look.",
     );
     ranges.forEach((k) =>
       note.insertAdjacentHTML(
@@ -3290,24 +3514,32 @@ shoppingLookHTML = function (x) {
     : "Budget";
   get(".sl-budget strong").textContent = match ? cash(match.total) : "—";
   get(".sl-note").innerHTML =
-    "<button data-credits>AI preview ↗</button> · Similar styles. UK prices exclude delivery. Check sizing and final price with the retailer." +
+    "Similar styles. UK prices exclude delivery. Check sizing and final price with the retailer." +
     (x.group === "unisex" ? " Mixed departments. Check the cut." : "");
   box.querySelectorAll(".sl-row").forEach((el, i) => {
     const p = chosen[i];
     el.querySelector(".sl-info p").textContent = p
-      ? p.name + " · " + cash(p.price) + " · " + status(p)
+      ? p.name + " · " + cash(p.price) + " · " + status(p).split(" · ")[0]
       : "Compare buying options";
     el.querySelector(".sl-actions").innerHTML =
-      `<button class="btn dark" data-offers="${keys[i]}">Choose brand ↗</button>` +
+      `<button class="btn dark" data-offers="${keys[i]}">Choose brand</button>` +
       (p ? link96(p) : "");
   });
+  box
+    .querySelectorAll(".sl-info")
+    .forEach((el, i) =>
+      el.insertAdjacentHTML(
+        "beforeend",
+        `<button class="match133" data-fit133="${i}">Style with my clothes</button>`,
+      ),
+    );
   reusePanel(box, x, match);
   return box.innerHTML;
 };
 function brands(k) {
   openKey = k;
   dialog.classList.add("compact96");
-  dialog.innerHTML = `<button class="dismiss" data-retailer-close aria-label="Close">×</button><p class="eyebrow">COMPARE BRANDS</p><h2 id="retailerChoiceTitle">${escapeHTML(PIECES[k])}</h2><p>The budget covers all four items. You can bookmark any item without changing the outfit. Check your size at the shop.</p>`;
+  dialog.innerHTML = `<button class="dismiss" data-retailer-close aria-label="Close">×</button><p class="eyebrow">COMPARE BRANDS</p><h2 id="retailerChoiceTitle">${escapeHTML(PIECES[k])}</h2><p>Only this item changes. Save any option to your shopping list.</p>`;
   catalog.get(k).forEach((p, i) => {
     if (!p.price || ["no", "gone"].includes(p.state)) return;
     const exact = chosen.length
@@ -3317,7 +3549,7 @@ function brands(k) {
       exact.length &&
       usable(p) &&
       best(keys, Object.fromEntries(keys.map((v, j) => [v, exact[j]])));
-    const match = same || best(keys, { ...locks, [k]: p });
+    const match = chosen.length ? same : best(keys, { ...locks, [k]: p });
     const sizes = [
       ...new Set(
         (p.sizes || []).map(
@@ -3327,7 +3559,7 @@ function brands(k) {
     ].join(", ");
     dialog.insertAdjacentHTML(
       "beforeend",
-      `<section><div><b>${escapeHTML(p.name)} · ${cash(p.price)}</b><small>${escapeHTML(status(p))} · ${p.live ? "Checked price" : "Reference"}</small><small>${sizes ? "Reported sizes " + escapeHTML(sizes) : "Size availability unknown"}</small>${match ? "<small>Outfit " + cash(match.total) + (same ? "" : " · Other pieces may change") + "</small>" : ""}</div><div><button data-pick="${i}" ${match ? "" : "disabled"}>${chosen.includes(p) ? "Selected" : match ? "Select" : usable(p) ? "Outfit outside budget" : "Unavailable"}</button>${link96(p)}<button data-shortlist="${esc(p.url)}">${memo.list?.includes(p.url) ? "✓ On shopping list" : "+ Shopping list"}</button></div></section>`,
+      `<section><div><b>${escapeHTML(p.name)} · ${cash(p.price)}</b><small>${escapeHTML(status(p))} · ${p.live ? "Checked price" : "Reference"}</small><small>${sizes ? "Reported sizes " + escapeHTML(sizes) : "Size availability unknown"}</small>${match ? "<small>Outfit " + cash(match.total) + "</small>" : chosen.length && p.price ? "<small>Outfit " + cash(chosen.reduce((t, v, j) => t + (keys[j] === k ? p.price : v.price), 0)) + "</small>" : ""}</div><div><button data-pick="${i}" ${match ? "" : "disabled"}>${chosen.includes(p) ? "Selected" : match ? "Select" : usable(p) ? "Outside budget" : "Filtered out"}</button>${link96(p)}<button data-shortlist="${esc(p.url)}">${memo.list?.includes(p.url) ? "✓ On shopping list" : "+ Shopping list"}</button></div></section>`,
     );
   });
   brandFilter();
@@ -3347,10 +3579,8 @@ dialog.addEventListener("click", (e) => {
       keys.map((k, j) => [k, k === openKey ? p : chosen[j]]),
     );
     if (best(keys, all)) {
-      const before = locks;
       locks = all;
       paint96();
-      locks = before;
     } else paint96();
   } else paint96();
   dialog.close();
@@ -3435,7 +3665,7 @@ function reason(x, set) {
   if (set.length === 1)
     return "A single piece. Add more for a fuller comparison.";
   return escapeHTML(
-    `At ${p.temperature}°C in ${p.condition || "dry"} conditions, ${coat ? coat.name + " adds warmth" : "no outer layer is included"}. ${x.weather < 65 ? "Consider adjusting the layers. " : ""}${set[0].color} and ${set[1]?.color || "similar tones"} contribute to a colour score of ${x.colour}/100. ${x.occasion >= 80 ? "A close" : "A looser"} match for ${p.occasion}.`,
+    `${climate133(set, p) ? "Check coverage for this temperature. " : ""}At ${p.temperature}°C (${p.condition || "dry"}), ${coat ? coat.name + " adds warmth" : "no outer layer is included"}. ${x.weather < 65 ? "Consider adjusting the layers. " : ""}${set[0].color} and ${set[1]?.color || "similar tones"} contribute to a colour score of ${x.colour}/100. ${x.occasion >= 80 ? "A close" : "A looser"} match for ${p.occasion}.`,
   );
 }
 document.addEventListener("click", (e) => {
@@ -3471,8 +3701,9 @@ document.addEventListener("click", (e) => {
     }
     displayPins();
     if (d.single || !$("saved").hidden) {
+      const needsGeneration = results.length > 0;
       page("stylist");
-      generate();
+      if (needsGeneration) generate();
     } else {
       renderResults();
       if (pinned.size)
@@ -3619,6 +3850,7 @@ function filterSaved() {
     })
     .join("");
   $("noSaved").hidden = n > 0 || (!saved.length && !shopSaved.length);
+  if (tab133 === "list") $("noSaved").hidden = true;
 }
 for (const k of ["findSaved", "source", "savedGroup"])
   $(k).oninput = filterSaved;
@@ -3715,7 +3947,7 @@ $("restoreFile").onchange = async (e) => {
       return;
     const safeMemo = {
       list: Array.isArray(data.memo?.list)
-        ? data.memo.list.filter((x) => typeof x === "string")
+        ? data.memo.list.filter((x) => shopPool().some((p) => p.url === x))
         : [],
       votes: Object.fromEntries(
         Object.entries(data.memo?.votes || {}).filter(
@@ -3739,6 +3971,7 @@ $("restoreFile").onchange = async (e) => {
     }
     items = data.items;
     memo = safeMemo;
+    recent133 = [];
     reuse = {};
     undoRemoval = null;
     $("restoreOne").hidden = true;
@@ -4134,6 +4367,11 @@ function learning(p) {
       const weight = v === "Like" ? 1 : -1;
       const feature =
         v === "Colours" ? "color" : v === "Style" ? "style" : "id";
+      if (
+        (v === "Too formal" && y.formality < 4) ||
+        (v === "Too casual" && y.formality > 2)
+      )
+        continue;
       if (v === "Too warm" || v === "Too light") {
         if (
           (v === "Too warm" && y.warmth < 4) ||
@@ -4192,6 +4430,12 @@ function shortlist(pool, p) {
     if (cold && warmer.length) a = warmer;
     if (
       cold &&
+      kind === "bottom" &&
+      a.some((y) => !/skirt|shorts/i.test(y.name))
+    )
+      a = a.filter((y) => !/skirt|shorts/i.test(y.name));
+    if (
+      cold &&
       kind === "dress" &&
       !warmer.length &&
       !a.some((x) => pinned.has(x.id)) &&
@@ -4231,7 +4475,7 @@ function outfitHTML(x, index, arr) {
   const active = arr === results,
     v = memo.votes?.[x.id];
   return `<article class="outfit-card"><div class="outfit-board">${set.map((y) => pieceCard(y, x, active)).join("")}</div>
-<div class="outfit-info"><div class="strip"><small>${set.filter((y) => !y.demo).length} of ${set.length} yours</small><b>${x.total} / 100</b></div>
+<div class="outfit-info"><div class="strip"><small>${set.every((y) => y.demo) ? "Sample wardrobe" : set.filter((y) => !y.demo).length + " of " + set.length + " yours"}</small><b>${x.total} / 100</b></div>
 <h3>${esc(
     x.title ||
       set
@@ -4245,7 +4489,7 @@ function outfitHTML(x, index, arr) {
       .map((y) => y.name)
       .join(" · "),
   )}</p>
-<details class="score-details"><summary>Why this outfit? ${x.prefs ? esc(x.prefs.temperature) + "°C · " + esc(x.prefs.condition) : ""}</summary><p>${reason(x, set)}</p>${["weather", "colour", "occasion", "style"].map((k) => `<label class="meter">${k}<meter min="0" max="100" value="${x[k]}"></meter>${x[k]}</label>`).join("")}<small>Preference scores are estimates. Weather scores reflect warmth only.</small></details>
+<details class="score-details"><summary>Why this outfit? ${x.prefs ? esc(x.prefs.temperature) + "°C · " + esc(x.prefs.condition) : ""}</summary><p>${reason(x, set)}</p>${["weather", "colour", "occasion", "style"].map((k) => `<label class="meter">${k}<meter min="0" max="100" value="${x[k]}"></meter>${x[k]}</label>`).join("")}<small>Preference scores are estimates. Weather estimates use layers and coverage. Check conditions before heading out.</small></details>
 <div class="strip"><button data-toggle-save="${x.id}">${isSaved(x.id) ? "♥ Saved" : "♡ Save look"}</button><button data-rate="${x.id}">${esc(v || "Give feedback")} ↗</button></div></div></article>`;
 }
 function manual() {
@@ -4362,6 +4606,8 @@ document.addEventListener("click", (e) => {
           "Colours",
           "Style",
           "Too repetitive",
+          "Too formal",
+          "Too casual",
           "Clear",
         ]
           .map(
@@ -4687,23 +4933,18 @@ function planner() {
   const list = [...new Set(memo.list || [])]
     .map((url) => shopPool().find((p) => p.url === url))
     .filter(Boolean);
-  $("listTitle").parentElement.hidden = !list.length;
-  $("listTitle").textContent = "Shopping list · " + list.length;
-  $("list130").innerHTML =
-    list
-      .map(
-        (p) =>
-          `<div class="strip">${esc(PIECES[[...catalog.keys()].find((k) => catalog.get(k).includes(p))])} · ${esc(p.name)} · ${cash(p.price)} ${link96(p)} <button data-drop="${esc(p.url)}">Remove</button></div>`,
-      )
-      .join("") ||
-    "Open Choose brand to shortlist an item. Prices are estimates.";
+  renderList133(list);
 }
 function refreshList(url) {
   const a = new Set(memo.list || []);
   if (a.has(url)) a.delete(url);
   else a.add(url);
+  const before = memo.list;
   memo.list = [...a];
-  commit();
+  if (!store(memoKey, [memo])) {
+    memo.list = before;
+    return;
+  }
   planner();
 }
 document.addEventListener("click", (e) => {
@@ -4711,6 +4952,12 @@ document.addEventListener("click", (e) => {
   if (d.drop) refreshList(d.drop);
   if (d.shortlist) {
     refreshList(d.shortlist);
+    listLabel133();
+    const note = $("listNotice133");
+    if (note)
+      note.textContent = memo.list.includes(d.shortlist)
+        ? "Added to Saved → Shopping list."
+        : "Item is not on your list.";
     e.target.textContent = memo.list.includes(d.shortlist)
       ? "✓ On shopping list"
       : "+ Shopping list";
@@ -4720,27 +4967,356 @@ document.addEventListener("click", (e) => {
     paint96();
   }
 });
-function brandFilter() {
-  dialog.insertAdjacentHTML(
-    "afterbegin",
-    '<input id="filterBrands" placeholder="Search brands" aria-label="Search brands">',
-  );
-  dialog.querySelector(".dismiss").after($("filterBrands"));
-  $("filterBrands").oninput = () =>
-    dialog
-      .querySelectorAll("section")
-      .forEach(
-        (el) =>
-          (el.hidden = !el.textContent
-            .toLowerCase()
-            .includes($("filterBrands").value.toLowerCase())),
-      );
-  if (!dialog.querySelector("section"))
-    dialog.insertAdjacentHTML(
-      "beforeend",
-      "<p>No priced options available. Try another look.</p>",
-    );
+let limit133 = 24,
+  tab133 = "all",
+  recent133 = [],
+  prefer133 = "",
+  avoid133 = "",
+  sortOffers = "recommended",
+  inBudget = false;
+const brand133 = (p) => p.name.split(" · ")[0].replace(" (mac coat)", "");
+function menu133(on) {
+  $("links133").classList.toggle("visible133", on);
+  $("nav133").setAttribute("aria-expanded", String(on));
+  $("nav133").textContent = on ? "Close" : "Menu";
 }
+$("nav133").onclick = () =>
+  menu133(!$("links133").classList.contains("visible133"));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") menu133(false);
+});
+function cover133(value) {
+  const i = ["women", "men", "unisex"].indexOf(value);
+  q(".cover img").hidden = i >= 0;
+  $("art133").innerHTML =
+    i < 0
+      ? ""
+      : `<svg viewBox="${512 * i} 0 512 1024" preserveAspectRatio="xMidYMin slice"><image width="1536" height="1024" href="images/edits.png"/></svg>`;
+}
+$("origin130").insertAdjacentHTML(
+  "afterend",
+  '<select id="sort133" aria-label="Sort clothes"><option value="new">Newest first</option><option value="name">Name A–Z</option><option value="colour">Colour</option></select><small id="mix133"></small>',
+);
+$("wardrobeGrid").insertAdjacentHTML(
+  "afterend",
+  '<div class="foot133"><button id="more133" class="btn dark">Show more</button><button id="top133">Back to top ↑</button></div>',
+);
+$("more133").onclick = () => {
+  limit133 += 24;
+  drawWardrobe();
+};
+$("top133").onclick = () => window.scrollTo({ top: 0 });
+$("wardrobe").addEventListener(
+  "input",
+  (e) => {
+    if (e.target.matches("input,select")) limit133 = 24;
+  },
+  true,
+);
+$("sort133").onchange = drawWardrobe;
+function climate133(set, p) {
+  const coat = set.some((y) => y.category === "outerwear");
+  const cold = p.temperature < 8 || p.condition === "snow";
+  let loss = 0;
+  for (const y of set) {
+    if (cold && /skirt|shorts|mini dress|sandals|ballet flats/i.test(y.name))
+      loss += 45;
+    if (
+      !coat &&
+      p.temperature < 19 &&
+      /cami|tank|sleeveless|vest top/i.test(y.name)
+    )
+      loss += 32;
+    if (
+      p.temperature > 23 &&
+      /parka|puffer|thermal|wool coat|snow boot/i.test(y.name)
+    )
+      loss += 45;
+    if (p.condition === "rain" && /sandals|suede|canvas shoes/i.test(y.name))
+      loss += 28;
+  }
+  return loss + (cold && !coat ? 35 : 0);
+}
+$("manual").insertAdjacentHTML(
+  "afterend",
+  '<button id="random133">Surprise me</button><button id="recent133">Recent looks</button><button id="clear133">Reset feedback</button>',
+);
+$("random133").onclick = () => {
+  $("styleInput").value = "any";
+  generate();
+};
+$("clear133").onclick = () => {
+  show(
+    "Clear feedback?",
+    '<p>This removes your ratings from this browser. Your clothes and saved outfits stay.</p><button id="yes133">Clear ratings</button>',
+  );
+  $("yes133").onclick = () => {
+    memo.votes = {};
+    commit();
+    pop.close();
+    renderResults();
+    drawSaved();
+  };
+};
+$("recent133").onclick = () => {
+  const rows = recent133.filter((x) => x.itemIds.every(findPiece));
+  show(
+    "Recent looks",
+    "<p>Up to ten suggestions from this visit.</p>" +
+      rows
+        .map(
+          (x) =>
+            `<div class="row133">${x.itemIds.map((k) => picture(findPiece(k))).join("")}<button data-toggle-save="${esc(x.id)}">${isSaved(x.id) ? "Remove" : "Save look"}</button></div>`,
+        )
+        .join(""),
+  );
+  pop
+    .querySelectorAll("[data-toggle-save]")
+    .forEach((b) => (b.onclick = () => pop.close()));
+};
+function formal133(x) {
+  return x.items.filter((k) =>
+    /blazer|trousers|oxford|court shoes|dress shirt/i.test(PIECES[k]),
+  ).length;
+}
+options96.insertAdjacentHTML(
+  "beforeend",
+  '<button id="prefs133">Brand preferences</button><button data-list133></button>',
+);
+$("prefs133").onclick = () => {
+  const names = [...new Set(shopPool().map(brand133))].sort();
+  function select(id, label, v) {
+    return `<label>${label}<select id="${id}"><option value="">No preference</option>${names.map((n) => `<option ${v === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
+  }
+  show(
+    "Brand preferences",
+    "<p>For this visit. Applying resets brand choices for the current outfit.</p>" +
+      select("favourite133", "Prefer", prefer133) +
+      select("exclude133", "Exclude", avoid133) +
+      '<button id="apply133">Apply</button>',
+  );
+  $("apply133").onclick = () => {
+    avoid133 = $("exclude133").value;
+    prefer133 =
+      $("favourite133").value === avoid133 ? "" : $("favourite133").value;
+    $("prefs133").textContent =
+      "Brand preferences" +
+      (prefer133 ? " · " + prefer133 : "") +
+      (avoid133 ? " · Skip " + avoid133 : "");
+    pop.close();
+    strict.onchange();
+  };
+};
+function brandFilter() {
+  const rows = [...dialog.querySelectorAll("section")];
+  if (!dialog.open) {
+    inBudget = false;
+  }
+  dialog
+    .querySelector("h2+p")
+    .insertAdjacentHTML(
+      "afterend",
+      `<div class="bar133"><input id="filterBrands" ${rows.length <= 5 ? "hidden" : ""} placeholder="Search brands" aria-label="Search brands"><select id="order133" aria-label="Order options"><option value="recommended">Selected first</option><option value="low">Lowest price</option><option value="high">Highest price</option><option value="stock">Stock first</option></select><label><input type="checkbox" id="budget133"> Within budget</label><button data-list133></button></div><div id="listNotice133" role="status"></div><p id="nothing133" hidden>No matching options. Try another filter or budget.</p>`,
+    );
+  listLabel133();
+  $("order133").value = sortOffers;
+  $("budget133").checked = inBudget;
+  const pick = (el) => el.querySelector("[data-pick]");
+  const product = (el) => catalog.get(openKey)[pick(el).dataset.pick];
+  const rank = (p) =>
+    sortOffers === "low"
+      ? p.price
+      : sortOffers === "high"
+        ? -p.price
+        : sortOffers === "stock"
+          ? Number(p.state !== "yes")
+          : Number(!chosen.includes(p));
+  $("order133").onchange =
+    $("budget133").onchange =
+    $("filterBrands").oninput =
+      () => {
+        sortOffers = $("order133").value;
+        inBudget = $("budget133").checked;
+        rows
+          .sort((a, b) => rank(product(a)) - rank(product(b)))
+          .forEach((el) => {
+            el.hidden =
+              (inBudget && pick(el).disabled) ||
+              !product(el)
+                .name.toLowerCase()
+                .includes($("filterBrands").value.trim().toLowerCase());
+            dialog.append(el);
+          });
+        $("nothing133").hidden = rows.some((el) => !el.hidden);
+      };
+  $("filterBrands").oninput();
+}
+function listLabel133() {
+  document
+    .querySelectorAll("[data-list133]")
+    .forEach(
+      (b) =>
+        (b.textContent =
+          "Shopping list (" + new Set(memo.list || []).size + ")"),
+    );
+  updateSavedCount();
+}
+const tabs133 = $("findSaved").parentElement;
+tabs133.insertAdjacentHTML(
+  "beforebegin",
+  '<div id="tabs133" class="bar133"></div>',
+);
+$("source").hidden = true;
+function renderList133(list) {
+  listLabel133();
+  const only = tab133 === "list";
+  $("tabs133").innerHTML = [
+    ["all", "All looks", saved.length + shopSaved.length],
+    ["studio", "Studio", saved.length],
+    ["shop", "Shop looks", shopSaved.length],
+    ["list", "Shopping list", list.length],
+  ]
+    .map(
+      ([k, t, n]) =>
+        `<button data-tab133="${k}" aria-pressed="${tab133 === k}">${t} (${n})</button>`,
+    )
+    .join("");
+  tabs133.hidden = only;
+  $("listTitle").parentElement.hidden = !only;
+  $("listTitle").parentElement.open = true;
+  $("listTitle").hidden = true;
+  $("savedEmpty").hidden = only || saved.length + shopSaved.length > 0;
+  $("week130").parentElement.hidden =
+    only || (!saved.length && !shopSaved.length);
+  $("savedLooksGrid").hidden = $("shopLibrary").hidden = only;
+  if (only) $("noSaved").hidden = true;
+  $("list130").innerHTML = list.length
+    ? list
+        .map((p) => {
+          const k = [...catalog.keys()].find((k) => catalog.get(k).includes(p));
+          const t = thumbs[Number(k.slice(1))];
+          const img =
+            /^m\d+$/.test(k) && t
+              ? picture(t)
+              : `<img alt="" src="images/products/${{ m30: "trench", m31: "university-trainers" }[k] || k}.png">`;
+          return `<article class="buy133">${img}<div><b>${esc(PIECES[k])}</b><br>${esc(p.name)} · ${cash(p.price)}<br><small>${esc(status(p))}</small></div>${link96(p)}<button data-drop="${esc(p.url)}">Remove</button></article>`;
+        })
+        .join("") +
+      `<h3>Estimated total · ${cash(list.reduce((t, p) => t + p.price, 0))}</h3><p>Excludes delivery. Check prices and sizes at the retailer.</p>`
+    : '<h3>Your shopping list is empty.</h3><p>Open Choose brand and select + Shopping list to keep an individual product here.</p><button data-page="shop" class="btn dark">Shop the Look</button>';
+}
+document.addEventListener("click", (e) => {
+  const d = e.target.dataset;
+  if (d.tab133 || d.list133 !== undefined) {
+    dialog.close();
+    tab133 = d.tab133 || "list";
+    $("source").value = tab133 === "list" ? "all" : tab133;
+    $("findSaved").value = "";
+    $("savedGroup").value = "all";
+    if ($("saved").hidden) page("saved");
+    else drawSaved();
+  }
+  if (d.fit133 !== undefined) fit133(Number(d.fit133));
+});
+function fit133(i) {
+  const x = currentLook;
+  const own = x.items.map((_, j) => personalMatch(x, j));
+  const required = [1, 2, 3].filter((j) => i !== j);
+  const missing = required.filter((j) => !own[j].length);
+  const preview = missing.length > 0;
+  const pools = preview
+    ? x.items.map((_, j) => personalMatch(x, j, true))
+    : own;
+  const count = required.reduce((a, j) => a * pools[j].length, 1);
+  let html = `<p>${preview ? "Sample outfits only. Add your own " + missing.map((j) => ["coat", "top", "bottoms", "shoes"][j]).join(" and ") + " to make this personal." : count + " possible combinations with your clothes, before weather and style filters."}</p>`;
+  for (let r = 0; r < Math.min(count, 3); r++) {
+    let index = Math.floor((r * count) / Math.min(count, 3));
+    const parts = required.map((j) => {
+      const arr = pools[j];
+      const y = arr[index % arr.length];
+      index = Math.floor(index / arr.length);
+      return y;
+    });
+    html += `<div class="row133">${x.products[i].thumb}${parts.map(picture).join("")}</div><p>${parts.map((y) => esc(y.name)).join(" · ")}</p>`;
+  }
+  if (own[i].length)
+    html +=
+      '<h3>Try your own instead</h3><div class="grid132">' +
+      own[i]
+        .slice(0, 3)
+        .map((y) => tile132(y, `data-single="${esc(y.id)}"`, "Style this"))
+        .join("") +
+      "</div>";
+  show(
+    x.products[i].name,
+    html + '<button data-action="add">Add my clothes</button>',
+  );
+}
+q("#about .notes").insertAdjacentHTML(
+  "beforebegin",
+  '<section class="trial133"><div><p class="eyebrow">TRY THE RULES</p><h2>One shirt, two temperatures.</h2><label>Temperature <output id="degrees133"></output><input id="slide133" type="range" min="0" max="32" value="8"></label><p id="demo133"></p></div><div class="row133" id="pieces133"></div></section>',
+);
+$("slide133").oninput = () => {
+  const temperature = Number($("slide133").value);
+  const set = ["top", "bottom", "shoes"].map(
+    (k, i) =>
+      DEMO.find(
+        (y) =>
+          y.category === k && [/shirt/i, /jeans/i, /trainer/i][i].test(y.name),
+      ) || DEMO.find((y) => y.category === k),
+  );
+  const layer = DEMO.find((y) => y.category === "outerwear" && y.warmth >= 4);
+  const rating = (a) =>
+    scoreSet(a, { ...preferencesNow(), temperature, condition: "dry" }).weather;
+  const light = rating(set),
+    warm = rating([...set, layer]);
+  $("degrees133").textContent = temperature + "°C";
+  $("demo133").textContent =
+    "Warmth match without a coat " +
+    light +
+    "/100 · With " +
+    layer.name +
+    " " +
+    warm +
+    "/100. Your comfort may vary.";
+  $("pieces133").innerHTML = (warm > light ? [...set, layer] : set)
+    .map(picture)
+    .join("");
+};
+$("slide133").oninput();
+q("#about .notes")
+  .querySelectorAll("details")
+  .forEach((d) => {
+    d.open = false;
+    d.name = "about133";
+  });
+function icons133(node) {
+  if (node.nodeType === 3) {
+    if (
+      !/[↗↻]/.test(node.data) ||
+      node.parentElement?.closest("script,style,textarea,option,svg")
+    )
+      return;
+    const parts = node.data.split(/([↗↻])/).map((c) => {
+      if (c !== "↗" && c !== "↻") return document.createTextNode(c);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "arrow133");
+      svg.setAttribute("viewBox", "0 0 20 20");
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML =
+        c === "↗"
+          ? '<path d="M4 16 16 4M5 4h11v11"/>'
+          : '<path d="M17 3v6h-6 M17 9a7 7 0 1 0 0 4"/>';
+      return svg;
+    });
+    node.replaceWith(...parts);
+  } else if (node.nodeType === 1 && node.tagName !== "svg")
+    Array.from(node.childNodes).forEach(icons133);
+}
+icons133(document.body);
+new MutationObserver((ms) =>
+  ms.forEach((m) => m.addedNodes.forEach(icons133)),
+).observe(document.body, { childList: true, subtree: true });
 
 try {
   if (localStorage.getItem(KEY) === null && !items.length) {
